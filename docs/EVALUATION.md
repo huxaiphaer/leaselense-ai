@@ -7,6 +7,7 @@ API and a real PostgreSQL + pgvector database. Nothing is estimated. Re-run it t
 cd backend
 LLM_MODE=off uv run python eval/run_eval.py                          # deterministic
 OPENAI_API_KEY=... OPENAI_BASE_URL=... LLM_MODEL=... uv run python eval/run_eval.py   # LLM + rules
+uv run python eval/write_report.py                                    # renders this file
 ```
 
 Raw results: `backend/eval/results/deterministic.json` and `backend/eval/results/llm.json`.
@@ -44,11 +45,11 @@ same file, so documents and expectations cannot drift apart):
 | Chat: correct answer with page citations (%) | 100.0 | 85.7 |
 | Chat questions | 7 | 7 |
 | Chat: says 'insufficient evidence' when unanswerable (%) | 100.0 | 100.0 |
-| Processing latency per document, median (ms) | 142 | 6592 |
-| Processing latency per document, max (ms) | 252 | 13835 |
-| Chat latency, median (ms) | 17 | 3242 |
-| LLM cost per document, mean (USD) | 0.000000 | 0.000745 |
-| LLM cost, whole eval run (USD) | 0 | 0.011966 |
+| Processing latency per document, median (ms) | 157 | 5018 |
+| Processing latency per document, max (ms) | 312 | 12063 |
+| Chat latency, median (ms) | 19 | 3194 |
+| LLM cost per document, mean (USD) | 0.000000 | 0.000725 |
+| LLM cost, whole eval run (USD) | 0 | 0.011657 |
 
 How the metrics are defined:
 * **Field extraction accuracy**: extracted value equals ground truth, including `null` where the
@@ -65,15 +66,15 @@ How the metrics are defined:
   output tokens for this model on OpenRouter).
 
 ## Observations
-* In LLM mode the only chat miss was "What happens if I terminate my contract early?": the model
-  answered correctly (no early-termination right found, fixed term until 31.12.2030, with citations)
-  but marked the answer `insufficient_evidence`, which the metric counts as a miss. That is the safe
-  failure direction.
-* "Which clauses should I review?" fell back to the deterministic answer in LLM mode, because the
-  number guard rejected the model's text. This is the guardrail working, not an error shown to users.
-* The evaluation itself found a real bug during the build: findings generated inside the
-  Verification Agent (conflicts, injection flags) skipped the evidence check (unsupported claim
-  rate was 1.4%). Fixed; it is now 0%.
+* LLM mode, chat: the only miss was "What happens if I terminate my contract early?". The model
+  answered correctly (termination only at the end of the term, 31.12.2030, with citations) but flagged
+  the answer as `insufficient_evidence`, which the metric counts as a miss. That is the safe direction.
+* LLM mode, chat fallbacks to the deterministic answer (the number guard rejected the model's text):
+  "When does my rental contract expire?", "Which clauses should I review?". Users still get a cited answer; this is the guardrail working.
+* The evaluation found a real bug during the build: findings generated inside the Verification Agent
+  (conflicts, injection flags) skipped the evidence check (unsupported claim rate 1.4%). Fixed; now 0%.
+* These results were re-measured after the fixes from the independent code review (stricter value
+  checks against page text, stricter chat number guard).
 
 ## Limitations (read before quoting these numbers)
 * The dataset is small and synthetic. The rule extractor was developed on the demo documents, and one

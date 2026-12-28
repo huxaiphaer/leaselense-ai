@@ -1,6 +1,6 @@
 ## Mode: llm (openai/gpt-6-luna, embeddings openai)
 
-Run at 2026-12-28T14:06:48.238174+00:00
+Run at 2026-12-28T14:36:28.288422+00:00
 
 | Metric | Value |
 |---|---|
@@ -20,11 +20,11 @@ Run at 2026-12-28T14:06:48.238174+00:00
 | chat_answer_with_citation_pct | 85.7 |
 | chat_questions | 7 |
 | chat_abstains_when_unanswerable_pct | 100.0 |
-| latency_ms_per_document_median | 6592 |
-| latency_ms_per_document_max | 13835 |
-| chat_latency_ms_median | 3242 |
-| llm_cost_usd_per_document_mean | 0.000745 |
-| llm_cost_usd_total | 0.011966 |
+| latency_ms_per_document_median | 5018 |
+| latency_ms_per_document_max | 12063 |
+| chat_latency_ms_median | 3194 |
+| llm_cost_usd_per_document_mean | 0.000725 |
+| llm_cost_usd_total | 0.011657 |
 
 Failed field checks:
 

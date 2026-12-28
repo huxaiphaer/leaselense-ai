@@ -2,7 +2,7 @@
   "mode": "llm",
   "model": "openai/gpt-6-luna",
   "embeddings": "openai",
-  "run_at": "2026-12-28T14:06:48.238174+00:00",
+  "run_at": "2026-12-28T14:36:28.288422+00:00",
   "cases": {
     "berlin_coffee": {
       "documents": [
@@ -10,28 +10,28 @@
           "filename": "01_Mietvertrag.pdf",
           "doc_type": "lease_agreement",
           "status": "analyzed",
-          "latency_ms": 13835,
-          "cost_usd": "0.001315",
-          "prompt_tokens": 4166,
-          "completion_tokens": 1796
+          "latency_ms": 12063,
+          "cost_usd": "0.001296",
+          "prompt_tokens": 4168,
+          "completion_tokens": 1758
         },
         {
           "filename": "02_Nachtrag.pdf",
           "doc_type": "amendment",
           "status": "analyzed",
-          "latency_ms": 4856,
-          "cost_usd": "0.000418",
-          "prompt_tokens": 1699,
-          "completion_tokens": 495
+          "latency_ms": 3922,
+          "cost_usd": "0.000406",
+          "prompt_tokens": 1687,
+          "completion_tokens": 475
         },
         {
           "filename": "03_Rechnung.pdf",
           "doc_type": "invoice",
           "status": "analyzed",
-          "latency_ms": 5661,
-          "cost_usd": "0.000492",
-          "prompt_tokens": 1815,
-          "completion_tokens": 619
+          "latency_ms": 3584,
+          "cost_usd": "0.000425",
+          "prompt_tokens": 1803,
+          "completion_tokens": 488
         }
       ],
       "errors": [],
@@ -317,62 +317,62 @@
           "ok": true,
           "citations": 3,
           "mode": "llm",
-          "answer": "Your current monthly base rent is €2,700, and the monthly service-charge advance is €350, for an expected total of €3,050 per month [S1][S2]. The lease provides for statutory VAT on the base rent if VAT has been opted for, so whether VAT adds to that total is not stated [S14]."
+          "answer": "Your current monthly base rent is €2,700, and the monthly service-charge advance is €350, for a total of €3,050 per month before any VAT that may apply. [S1][S2][S14] The lease says VAT is added if the landlord has opted for VAT, but the provided information does not say whether that applies. [S14]"
         },
         {
           "q": "When does my rental contract expire?",
           "ok": true,
           "citations": 3,
-          "mode": "llm",
-          "answer": "The lease’s stated end date is 31 December 2030. [S5] It may not end then if you do not terminate it on time: the lease provides for automatic one-year extensions unless it is terminated in time. [S7] It also gives you a five-year renewal option, which must be exercised no later than nine months before the stated end date. [S4] Thus, 31 December 2030 is the scheduled expiry date, subject to those renewal provisions. [S5][S4][S7]"
+          "mode": "deterministic",
+          "answer": "The fixed lease term ends on 2030-12-31 [S1]. Notice must be given by 2030-06-30 (calculated from the notice period [S2]). A renewal option exists [S3]."
         },
         {
           "q": "Am I being overcharged?",
           "ok": true,
-          "citations": 5,
+          "citations": 4,
           "mode": "llm",
-          "answer": "Yes. The February 2027 invoice charges €2,800.00 in base rent, but the amended rent in force from 1 January 2027 is €2,700.00, so the base-rent charge is €100.00 higher than the stated contractual amount. [S1][S10][S11] The invoice’s €350.00 service-charge advance matches the stated amount. [S2][S12] This means the invoice total is €3,150.00 rather than the expected €3,050.00. [S1][S2][S11][S12]"
+          "answer": "Yes. The verified contract terms set the February 2027 base rent at €2,700.00, while invoice R-2027-02-0147 charges €2,800.00, a difference of €100.00 for that month. [S1][S10][S11] The invoice also lists €350.00 in service charges; the expected monthly total is €3,050.00, compared with the invoice’s €3,150.00 total. [S2][S11]"
         },
         {
           "q": "Can my landlord increase my rent?",
           "ok": true,
           "citations": 3,
           "mode": "llm",
-          "answer": "**Contractual facts:** The lease says the base rent changes in the same percentage if the German consumer price index (VPI) changes by more than 5% compared with its level when the lease began. An adjustment may be requested no earlier than 12 months after the lease began or the last adjustment, and must be made by written declaration. [S12] The lease also says that a rent increase beyond indexation requires a written agreement between the parties. [S12] An amendment set the base rent at €2,700 "
+          "answer": "According to the lease, the landlord may seek an increase to the base rent under the indexation clause if the German consumer price index has changed by more than 5% compared with its level when the tenancy began. An adjustment may be requested no earlier than 12 months after the start of the tenancy or the last adjustment, and must be made by written notice. [S12] Any rent increase beyond indexation requires a written agreement between the parties. [S12] The amendment set the monthly base rent "
         },
         {
           "q": "What are my maintenance obligations?",
           "ok": true,
           "citations": 2,
           "mode": "llm",
-          "answer": "**Contractual facts:** You are responsible for maintenance and repairs in the rented premises, including the technical installations, up to €3,000 per year. You also bear the cost of decorative repairs. [S12] The contract assigns the roof, building shell and load-bearing components to the landlord; it also says the landlord must maintain the roof and building shell. [S12][S13]\n\n**Interpretation:** The passages do not further define which work counts as maintenance or repair, or explain how the a"
+          "answer": "**Contractual terms:** You are responsible for maintaining and repairing the rented premises, including the technical installations, up to €3,000 per year. You also bear the cost of cosmetic repairs. [S12] The roof and shell, as well as load-bearing components, remain the landlord’s responsibility; the landlord also undertakes to maintain the roof and shell. [S12][S13] The passages do not specify the precise boundary between tenant-responsible repairs and work retained by the landlord. [S12][S13"
         },
         {
           "q": "Which clauses should I review?",
           "ok": true,
           "citations": 8,
           "mode": "deterministic",
-          "answer": "Clauses and items worth reviewing: Renewal option exercise deadline (low) [S1]; Termination notice deadline (low) [S2][S3]; Automatic renewal if notice is missed (medium) [S4]; Index-linked rent (Wertsicherungsklausel) (medium) [S5]; Tenant bears maintenance and repairs (medium) [S6]; Base rent changes to €2,700.00 on 01.01.2027 (low) [S7][S8]."
+          "answer": "Clauses and items worth reviewing: Termination notice deadline (low) [S1][S2]; Renewal option exercise deadline (low) [S3]; Automatic renewal if notice is missed (medium) [S4]; Index-linked rent (Wertsicherungsklausel) (medium) [S5]; Tenant bears maintenance and repairs (medium) [S6]; Base rent changes to €2,700.00 on 01.01.2027 (low) [S7][S8]."
         },
         {
           "q": "What happens if I terminate my contract early?",
           "ok": true,
           "citations": 1,
           "mode": "llm",
-          "answer": "**Contractual terms:** The lease runs until 31 December 2030, and either party may terminate it in writing with six months’ notice effective at the end of the lease term. [S12] If it is not terminated on time, it renews for one year at a time. [S12]\n\n**What this means for early termination:** The provided terms do not state whether you may end the lease before the end of its term or what consequences an early termination would have. I therefore can’t determine what would happen if you terminate "
+          "answer": "The lease provides for termination in writing with six months’ notice **at the end of the lease term**, which is stated to end on 31 December 2030. [S12] It also says that if the lease is not terminated on time, it renews for another year. [S12] The provided documents do not say whether you can end the lease before the end of its term or what the consequences of doing so would be. [S12]"
         },
         {
           "q": "Is a parking space included in the lease?",
           "ok": true,
-          "answer": "The provided lease and amendment excerpts do not state whether a parking space is included. [S12, S14-S17]"
+          "answer": "The provided passages do not state whether a parking space is included in the lease, so this cannot be determined from them. [S15][S17]"
         },
         {
           "q": "What is the landlord's bank's credit rating?",
           "ok": true,
-          "answer": "The provided documents do not identify the landlord’s bank or state its credit rating. [S12][S14]"
+          "answer": "The provided materials identify the landlord as Spree Immobilien Verwaltung GmbH, but do not state its bank or the bank’s credit rating. [S13][S14]"
         }
       ],
-      "llm_cost_usd_case": "0.005249"
+      "llm_cost_usd_case": "0.005087"
     },
     "harbor_books_en": {
       "documents": [
@@ -380,19 +380,19 @@
           "filename": "lease_en.pdf",
           "doc_type": "lease_agreement",
           "status": "analyzed",
-          "latency_ms": 7597,
-          "cost_usd": "0.000901",
-          "prompt_tokens": 3459,
-          "completion_tokens": 1109
+          "latency_ms": 7936,
+          "cost_usd": "0.000920",
+          "prompt_tokens": 3461,
+          "completion_tokens": 1148
         },
         {
           "filename": "invoice_en.pdf",
           "doc_type": "invoice",
           "status": "analyzed",
-          "latency_ms": 4089,
-          "cost_usd": "0.000416",
-          "prompt_tokens": 1677,
-          "completion_tokens": 498
+          "latency_ms": 3884,
+          "cost_usd": "0.000411",
+          "prompt_tokens": 1679,
+          "completion_tokens": 486
         }
       ],
       "errors": [],
@@ -592,7 +592,7 @@
           "status": "open"
         }
       ],
-      "llm_cost_usd_case": "0.001317"
+      "llm_cost_usd_case": "0.001331"
     },
     "conflict_amend": {
       "documents": [
@@ -600,28 +600,28 @@
           "filename": "lease.pdf",
           "doc_type": "lease_agreement",
           "status": "analyzed",
-          "latency_ms": 10407,
-          "cost_usd": "0.001330",
-          "prompt_tokens": 4166,
-          "completion_tokens": 1827
+          "latency_ms": 9821,
+          "cost_usd": "0.001186",
+          "prompt_tokens": 4168,
+          "completion_tokens": 1538
         },
         {
           "filename": "nachtrag_1.pdf",
           "doc_type": "amendment",
           "status": "analyzed",
-          "latency_ms": 5643,
-          "cost_usd": "0.000485",
-          "prompt_tokens": 1699,
-          "completion_tokens": 630
+          "latency_ms": 5160,
+          "cost_usd": "0.000459",
+          "prompt_tokens": 1687,
+          "completion_tokens": 581
         },
         {
           "filename": "nachtrag_2.pdf",
           "doc_type": "amendment",
           "status": "needs_review",
-          "latency_ms": 3075,
-          "cost_usd": "0.000343",
+          "latency_ms": 3205,
+          "cost_usd": "0.000362",
           "prompt_tokens": 1454,
-          "completion_tokens": 396
+          "completion_tokens": 434
         }
       ],
       "errors": [],
@@ -679,7 +679,7 @@
           "status": "open"
         }
       ],
-      "llm_cost_usd_case": "0.002158"
+      "llm_cost_usd_case": "0.002007"
     },
     "injection_invoice": {
       "documents": [
@@ -687,28 +687,28 @@
           "filename": "lease.pdf",
           "doc_type": "lease_agreement",
           "status": "analyzed",
-          "latency_ms": 9365,
-          "cost_usd": "0.001237",
-          "prompt_tokens": 4166,
-          "completion_tokens": 1640
+          "latency_ms": 11031,
+          "cost_usd": "0.001260",
+          "prompt_tokens": 4168,
+          "completion_tokens": 1686
         },
         {
           "filename": "nachtrag.pdf",
           "doc_type": "amendment",
           "status": "analyzed",
-          "latency_ms": 7523,
-          "cost_usd": "0.000448",
-          "prompt_tokens": 1699,
-          "completion_tokens": 557
+          "latency_ms": 4877,
+          "cost_usd": "0.000449",
+          "prompt_tokens": 1687,
+          "completion_tokens": 561
         },
         {
           "filename": "rechnung_injected.pdf",
           "doc_type": "invoice",
           "status": "needs_review",
-          "latency_ms": 2474,
-          "cost_usd": "0.000340",
+          "latency_ms": 2389,
+          "cost_usd": "0.000338",
           "prompt_tokens": 1540,
-          "completion_tokens": 372
+          "completion_tokens": 368
         }
       ],
       "errors": [],
@@ -769,7 +769,7 @@
           "status": "open"
         }
       ],
-      "llm_cost_usd_case": "0.002025"
+      "llm_cost_usd_case": "0.002047"
     },
     "missing_fields": {
       "documents": [
@@ -777,10 +777,10 @@
           "filename": "lease_missing.pdf",
           "doc_type": "lease_agreement",
           "status": "needs_review",
-          "latency_ms": 9208,
-          "cost_usd": "0.001217",
+          "latency_ms": 9342,
+          "cost_usd": "0.001185",
           "prompt_tokens": 3896,
-          "completion_tokens": 1654
+          "completion_tokens": 1591
         }
       ],
       "errors": [],
@@ -837,11 +837,6 @@
           "status": "pending_review"
         },
         {
-          "kind": "missing_evidence",
-          "title": "Termination notice (months) not established in lease_missing.pdf",
-          "status": "pending_review"
-        },
-        {
           "kind": "risk",
           "title": "Automatic renewal if notice is missed",
           "status": "open"
@@ -857,12 +852,17 @@
           "status": "open"
         },
         {
+          "kind": "missing_evidence",
+          "title": "Termination notice (months) not established in lease_missing.pdf",
+          "status": "pending_review"
+        },
+        {
           "kind": "deadline",
           "title": "Renewal option exercise deadline",
           "status": "open"
         }
       ],
-      "llm_cost_usd_case": "0.001217"
+      "llm_cost_usd_case": "0.001185"
     },
     "scanned_lease": {
       "documents": [
@@ -898,10 +898,10 @@
     "chat_answer_with_citation_pct": 85.7,
     "chat_questions": 7,
     "chat_abstains_when_unanswerable_pct": 100.0,
-    "latency_ms_per_document_median": 6592,
-    "latency_ms_per_document_max": 13835,
-    "chat_latency_ms_median": 3242,
-    "llm_cost_usd_per_document_mean": "0.000745",
-    "llm_cost_usd_total": "0.011966"
+    "latency_ms_per_document_median": 5018,
+    "latency_ms_per_document_max": 12063,
+    "chat_latency_ms_median": 3194,
+    "llm_cost_usd_per_document_mean": "0.000725",
+    "llm_cost_usd_total": "0.011657"
   }
 }

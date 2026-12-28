@@ -85,7 +85,9 @@ docker compose up --build
 
 Without an API key everything runs deterministically (rules + hashing embeddings, zero cost). With a
 key, the LLM extracts in parallel to the rules, writes the executive summary and answers chat
-questions. Any OpenAI-compatible endpoint works (`OPENAI_BASE_URL`, `LLM_MODEL`).
+questions. Any OpenAI-compatible endpoint works (`OPENAI_BASE_URL`, `LLM_MODEL`). The live demo uses
+OpenRouter: `openai/gpt-6-luna` for extraction, summaries and chat, `openai/text-embedding-3-small`
+for pgvector embeddings, with `LLM_DAILY_BUDGET_USD=1.00` as a hard daily cap.
 
 ### Development
 ```bash
