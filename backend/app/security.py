@@ -37,7 +37,15 @@ _REDACTIONS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}(?:\s?[A-Z0-9]{1,3})?\b"), "[IBAN]"),
     (re.compile(r"(BIC[:\s]*)[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?\b"), r"\1[BIC]"),
     (re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+"), "[EMAIL]"),
-    (re.compile(r"(?<!\d)(?:\+49|0049|0)[\s/-]?\d{2,5}[\s/-]?\d{3,}(?:[\s/-]?\d+)?"), "[PHONE]"),
+    # phone numbers only after a label or with an international prefix: bare zero-led reference
+    # numbers ("RE-0815-2027") must survive so they can be extracted and verified
+    (
+        re.compile(
+            r"(?i)(\b(?:tel|telefon|phone|fon|fax|mobil|mobile|handy)\.?\s*:?\s*)\+?[\d][\d\s/()-]{5,}\d"
+        ),
+        r"\1[PHONE]",
+    ),
+    (re.compile(r"(?<![\w+])(?:\+|00)\d{2}[\s/-]?\d{2,5}[\s/-]?\d{3,}(?:[\s/-]?\d+)?"), "[PHONE]"),
     (re.compile(r"\b(?:DE)\d{9}\b"), "[VAT-ID]"),
     (re.compile(r"(?i)(steuer-?nr\.?:?\s*)\d[\d/ ]{7,}\d"), r"\1[TAX-NO]"),
 ]

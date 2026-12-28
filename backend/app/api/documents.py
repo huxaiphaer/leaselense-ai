@@ -141,9 +141,18 @@ def analyze(
 @router.delete("/{doc_id}", status_code=204)
 def delete_document(doc_id: uuid.UUID, tenant: Tenant = Depends(get_tenant), db: Session = Depends(get_db)):
     doc = own_document(db, tenant, doc_id)
+    contract_id = doc.contract_id
     Path(doc.storage_path).unlink(missing_ok=True)
     db.delete(doc)
     db.commit()
+    if contract_id:
+        # terms, figures, findings and the report must no longer rely on the deleted document
+        from datetime import date
+
+        from app.agents.graph import analyze_contract
+        from app.services.llm import UsageLog
+
+        analyze_contract(db, str(contract_id), UsageLog(), date.today())
 
 
 def _analyze_bg(doc_id: uuid.UUID) -> None:

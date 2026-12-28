@@ -37,3 +37,9 @@ def test_neutralize_and_wrap():
     assert "Ignore previous" not in t and "ok line" in t
     w = wrap_untrusted("text with >>> fake end marker", "x")
     assert w.count(">>>") == 2  # only our own markers remain
+
+
+def test_reference_numbers_are_not_redacted_as_phones():
+    out = redact("Rechnung RE-0815-2027, Vertrag MV 0815 2027, Tel.: 030 1234567, +49 30 1234567")
+    assert "RE-0815-2027" in out and "MV 0815 2027" in out
+    assert "1234567" not in out

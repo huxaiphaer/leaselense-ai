@@ -78,9 +78,20 @@ def build_report(
             f"Potential overpayment {eur(over)} per month, "
             f"{eur(parse_amount(financial.get('projected_annual_impact')))} a year if repeated."
         )
-    deadlines = sorted((f for f in findings if f.due_date and f.kind == "deadline"), key=lambda f: f.due_date)
+    today = datetime.now(UTC).date().isoformat()
+    deadlines = sorted(
+        (
+            f
+            for f in findings
+            if f.due_date
+            and f.kind == "deadline"
+            and f.due_date >= today
+            and not f.title.startswith("Base rent changes")
+        ),
+        key=lambda f: f.due_date,
+    )
     if deadlines:
-        lines.append(f"Next deadline: {deadlines[0].title} on {deadlines[0].due_date}.")
+        lines.append(f"Next action deadline: {deadlines[0].title}, due {deadlines[0].due_date}.")
     pending = [f for f in findings if f.requires_review]
     if pending:
         lines.append(f"{len(pending)} item(s) need human review before they are relied on.")

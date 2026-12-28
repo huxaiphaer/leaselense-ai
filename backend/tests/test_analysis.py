@@ -140,3 +140,54 @@ def test_missing_critical_field_goes_to_review():
     )
     out = A.verify([lease], [], None)
     assert any(f.kind == "missing_evidence" and f.requires_review for f in out)
+
+
+# --- regressions from the independent review ---------------------------------------------
+
+
+def test_no_invoice_total_error_when_a_line_is_unverified():
+    inv = invoice("2800.00", "350.00")
+    inv.fields["monthly_service_charges"] = {"value": None, "validation_status": "unsupported"}
+    inv.fields["total_amount"] = ev("3150.00", quote="Gesamt 3150.00")
+    _, findings = A.financial_analysis(A.build_terms(LEASE, [AMEND]), [inv], TODAY)
+    assert not [f for f in findings if f.kind == "invoice_error"]
+
+
+def test_amended_end_date_cites_the_amendment():
+    ext = doc(
+        "ext",
+        "amendment",
+        {
+            "end_date": ev("2035-12-31", quote="endet am 31.12.2035"),
+            "amendment_effective_date": ev("2027-01-01", quote="mit Wirkung zum 01.01.2027"),
+        },
+    )
+    from datetime import date
+
+    terms = A.build_terms(LEASE, [ext])
+    risks = A.detect_risks(LEASE, [ext], [], date(2027, 3, 1), terms)
+    dl = next(r for r in risks if r.title == "Termination notice deadline")
+    assert dl.due_date == "2035-06-30"
+    assert {e["document_id"] for e in dl.evidence if e.get("field") == "end_date"} == {"ext"}
+
+
+def test_unverified_second_lease_is_not_a_conflict():
+    other = doc(
+        "lease2", "lease_agreement", {"monthly_base_rent": {"value": None, "validation_status": "not_found"}}
+    )
+    out = A.verify([LEASE, other], [], None)
+    assert not any(f.title.startswith("Two rental agreements") for f in out)
+
+
+def test_superseded_entries_carry_their_term():
+    ext = doc(
+        "ext",
+        "amendment",
+        {
+            "end_date": ev("2035-12-31", quote="endet am 31.12.2035"),
+            "monthly_base_rent": ev("2700.00", quote="auf 2.700,00 €"),
+            "amendment_effective_date": ev("2027-01-01", quote="mit Wirkung zum 01.01.2027"),
+        },
+    )
+    fin, _ = A.financial_analysis(A.build_terms(LEASE, [ext]), [invoice("2700.00", "350.00")], TODAY)
+    assert {e["term"] for e in fin["current"]["superseded"]} == {"monthly_base_rent", "end_date"}

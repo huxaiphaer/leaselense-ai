@@ -4,7 +4,7 @@ import re
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.models import Chunk, Document, DocumentPage
@@ -38,6 +38,11 @@ def search_contract_clauses(
     )
     if contract_id:
         stmt = stmt.where(Chunk.contract_id == contract_id)
+    # HNSW filters *after* the graph walk: with many tenants the nearest neighbours may all belong
+    # to someone else and this tenant gets too few rows. Iterative scans (pgvector >= 0.8) keep
+    # walking until enough rows pass the tenant filter.
+    db.execute(text("SET LOCAL hnsw.iterative_scan = relaxed_order"))
+    db.execute(text("SET LOCAL hnsw.ef_search = 100"))
     rows = db.execute(stmt.order_by(dist).limit(k * 3)).all()
     terms = {t for t in re.findall(r"[a-zäöüß]{4,}", query.lower())}
     hits = []

@@ -1,6 +1,6 @@
 ## Mode: deterministic (embeddings hash)
 
-Run at 2026-12-28T14:06:27.221891+00:00
+Run at 2026-12-28T14:36:06.126958+00:00
 
 | Metric | Value |
 |---|---|
@@ -20,9 +20,9 @@ Run at 2026-12-28T14:06:27.221891+00:00
 | chat_answer_with_citation_pct | 100.0 |
 | chat_questions | 7 |
 | chat_abstains_when_unanswerable_pct | 100.0 |
-| latency_ms_per_document_median | 142 |
-| latency_ms_per_document_max | 252 |
-| chat_latency_ms_median | 17 |
+| latency_ms_per_document_median | 157 |
+| latency_ms_per_document_max | 312 |
+| chat_latency_ms_median | 19 |
 | llm_cost_usd_per_document_mean | 0.000000 |
 | llm_cost_usd_total | 0 |
 

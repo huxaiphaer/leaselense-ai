@@ -221,3 +221,61 @@ def test_daily_budget_blocks_llm(monkeypatch):
 
     with pytest.raises(LLMUnavailable, match="budget"):
         structured_call(M, "q", node="t", usage=UsageLog())
+
+
+@pytest.mark.db
+def test_chat_number_from_the_question_is_not_allowed(client, headers, analyze_case, llm_on, monkeypatch):
+    analyze_case("berlin_coffee")
+    from app.assistant import chat
+
+    monkeypatch.setattr(
+        chat,
+        "structured_call",
+        lambda schema, prompt, **k: schema(
+            answer="Yes, your rent is 9,999.00 EUR [S1].",
+            cited_sources=["S1"],
+            insufficient_evidence=False,
+            contains_interpretation=False,
+        ),
+    )
+    cid = client.get("/api/v1/contracts", headers=headers).json()[0]["id"]
+    r = client.post(
+        f"/api/v1/contracts/{cid}/chat", headers=headers, json={"question": "Is my rent 9,999.00 EUR?"}
+    ).json()
+    assert "9,999" not in r["answer"]
+
+
+@pytest.mark.db
+def test_chat_insufficient_branch_is_guarded_too(client, headers, analyze_case, llm_on, monkeypatch):
+    analyze_case("berlin_coffee")
+    r = _chat_with(
+        client,
+        headers,
+        monkeypatch,
+        {
+            "answer": "Not stated; the rent is probably 4,321.00 EUR.",
+            "cited_sources": [],
+            "insufficient_evidence": True,
+            "contains_interpretation": True,
+        },
+    )
+    assert r["insufficient_evidence"] and "4,321" not in r["answer"]
+
+
+@pytest.mark.db
+def test_chat_superseded_value_presented_as_current_is_rejected(
+    client, headers, analyze_case, llm_on, monkeypatch
+):
+    analyze_case("berlin_coffee")
+    r = _chat_with(
+        client,
+        headers,
+        monkeypatch,
+        {
+            "answer": "Your base rent is 2,500.00 EUR [S1].",
+            "cited_sources": ["S1"],
+            "insufficient_evidence": False,
+            "contains_interpretation": False,
+        },
+    )
+    assert r["mode"] == "deterministic" and "€2,700.00" in r["answer"]

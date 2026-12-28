@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-navy-50: #eef2f8;
+  --color-navy-100: #d9e1ee;
+  --color-navy-200: #b3c2dc;
+  --color-navy-300: #8299bf;
+  --color-navy-400: #56719f;
+  --color-navy-500: #3a5582;
+  --color-navy-600: #2a4068;
+  --color-navy-700: #1d2f51;
+  --color-navy-800: #13233f;
+  --color-navy-900: #0b1b33;
+  --color-navy-950: #061024;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-slate-50 text-slate-800;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  * {
+    @apply border-slate-200;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Highlight the supporting quote inside react-pdf's text layer. */
+.react-pdf__Page .textLayer mark.ll-hl {
+  background: rgba(16, 185, 129, 0.32);
+  color: transparent;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(5, 150, 105, 0.45);
+  padding: 0;
+  margin: 0;
+}
+
+.react-pdf__Page canvas {
+  border-radius: 4px;
+}
+
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+  body {
+    background: white !important;
+  }
+  .print-shadow-none {
+    box-shadow: none !important;
+  }
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+}

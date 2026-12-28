@@ -105,3 +105,42 @@ def test_missing_quote_is_unsupported(pages):
 def test_quote_matching_tolerates_whitespace():
     assert quote_on_page("Die  Miete\nbeträgt 2.500,00 €", "xx die miete beträgt 2.500,00 € yy")
     assert not quote_on_page("Die Miete beträgt 9.999,00 €", "Die Miete beträgt 2.500,00 €")
+
+
+# --- regressions from the independent review ---------------------------------------------
+
+PAGE = "§ 3 Miete\n(1) Die monatliche Grundmiete beträgt 4.500,00 € netto.\nDas Mietverhältnis endet am 31.12.2030."
+
+
+def test_one_digit_altered_quote_cannot_verify_a_wrong_value():
+    fake = Candidate("4.800,00 €", 1, "(1) Die monatliche Grundmiete beträgt 4.800,00 € netto.")
+    v = verify_field(SPEC["monthly_base_rent"], fake, {1: PAGE})
+    assert v.value is None and v.status == "unsupported"
+
+
+def test_altered_date_cannot_verify():
+    v = verify_field(
+        SPEC["end_date"], Candidate("31.12.2031", 1, "Das Mietverhältnis endet am 31.12.2031."), {1: PAGE}
+    )
+    assert v.value is None
+
+
+def test_tiny_quote_is_rejected():
+    v = verify_field(SPEC["termination_notice_months"], Candidate("3", 1, "3"), {1: PAGE})
+    assert v.value is None
+
+
+def test_stored_evidence_is_the_page_text():
+    v = verify_field(
+        SPEC["monthly_base_rent"],
+        Candidate("4500", 1, "die monatliche  grundmiete beträgt 4.500,00 €"),
+        {1: PAGE},
+    )
+    assert v.status == "verified" and v.quote == "Die monatliche Grundmiete beträgt 4.500,00 €"
+
+
+def test_months_must_be_next_to_the_month_word():
+    page = "Die Kündigungsfrist beträgt sechs Monate zum Ende eines Kalendermonats."
+    spec = SPEC["termination_notice_months"]
+    assert verify_field(spec, Candidate("1", 1, page), {1: page}).value is None
+    assert verify_field(spec, Candidate("6", 1, page), {1: page}).value == 6

@@ -118,6 +118,7 @@ class Citation(BaseModel):
     quote: str
     kind: str
     doc_type: str | None = None
+    score: float | None = None
 
 
 class ChatResponse(BaseModel):
@@ -128,6 +129,7 @@ class ChatResponse(BaseModel):
     mode: Literal["llm", "deterministic"]
     disclaimer: str
     usage: dict
+    retrieval: dict = {}
 
 
 class ReviewRequest(BaseModel):

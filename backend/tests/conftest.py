@@ -51,6 +51,7 @@ def migrated():
     from alembic.config import Config
 
     from alembic import command
+    from app import models  # noqa: F401 - register tables before drop_all
     from app.db import Base, engine
 
     with engine.begin() as c:

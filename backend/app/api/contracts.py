@@ -119,6 +119,7 @@ def chat(
         mode=r.mode,
         disclaimer=r.disclaimer,
         usage=r.usage,
+        retrieval=r.retrieval,
     )
 
 

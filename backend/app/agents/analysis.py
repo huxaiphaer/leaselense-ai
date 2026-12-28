@@ -187,7 +187,7 @@ def financial_analysis(terms: dict, invoices: list[Doc], today: date) -> tuple[d
             "rental_area_sqm": terms["static"].get("rental_area_sqm", {}).get("evidence"),
         },
         "superseded": [
-            e
+            {"term": k, **e}
             for k in TERM_KEYS
             for e in terms["timeline"][k]
             if e is not term_at(terms, k, ref) and _d(e["effective_from"]) and _d(e["effective_from"]) <= ref
@@ -271,8 +271,13 @@ def financial_analysis(terms: dict, invoices: list[Doc], today: date) -> tuple[d
                     )
                 )
         total_over += result.monthly_overpayment
-        line_sum = sum((_money(inv.value(k)) or 0 for k in LINE_LABELS), Decimal("0.00"))
-        if total is not None and line_sum and total != line_sum:
+        lines = [_money(inv.value(k)) for k in LINE_LABELS]
+        line_sum = sum((v for v in lines if v is not None), Decimal("0.00"))
+        # only when every known line is verified; invoices with VAT or extra lines are not "wrong"
+        has_extra = any(
+            re.search(r"umsatzsteuer|mwst|ust\.|\bvat\b|sonstige|other", t, re.I) for t in inv.pages.values()
+        )
+        if total is not None and None not in lines and not has_extra and total != line_sum:
             findings.append(
                 FindingDraft(
                     kind="invoice_error",
@@ -315,9 +320,12 @@ def detect_risks(
     if lease is None:
         return out
     end = _d(lease.value("end_date"))
+    end_evidence = [lease.evidence("end_date")]
     end_entry = term_at(terms, "end_date", today)
     if end_entry:
         end = _d(end_entry["value"])
+        # cite the document that set the end date in force (an amendment may have extended it)
+        end_evidence = [end_entry.get("evidence"), end_entry.get("effective_evidence")]
     notice = lease.value("termination_notice_months")
     if end and notice:
         deadline = calculate_notice_deadline(end, int(notice))
@@ -332,9 +340,7 @@ def detect_risks(
                     f"must reach the landlord by {deadline:%d.%m.%Y} (calculated). Check the "
                     "clause for form requirements (e.g. written form)."
                 ),
-                evidence=[
-                    e for e in (lease.evidence("end_date"), lease.evidence("termination_notice_months")) if e
-                ],
+                evidence=[e for e in (*end_evidence, lease.evidence("termination_notice_months")) if e],
                 due_date=deadline.isoformat(),
                 data={"key": "notice"},
             )
@@ -535,7 +541,7 @@ def verify(docs: list[Doc], findings: list[FindingDraft], contract_ref: str | No
     checked: list[FindingDraft] = []
     leases = [d for d in docs if d.doc_type == "lease_agreement"]
     if len(leases) > 1:
-        rents = {d.value("monthly_base_rent") for d in leases}
+        rents = {d.value("monthly_base_rent") for d in leases} - {None}
         if len(rents) > 1:
             checked.append(
                 FindingDraft(

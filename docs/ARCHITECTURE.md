@@ -102,3 +102,18 @@ sequenceDiagram
     M->>M: both verified + disagree -> conflict, value null, review
     M->>M: one verified -> that one (0.85 / 0.8)
 ```
+
+## Vector search (pgvector)
+
+* **Store:** table `chunks` in PostgreSQL, column `embedding vector(1536)`, HNSW index with
+  `vector_cosine_ops` (migration `0001`). One chunk per clause (`§` heading), never across page
+  boundaries, so every hit carries an exact page number.
+* **Embeddings:** OpenRouter `openai/text-embedding-3-small` in production; a deterministic hashing
+  embedder offline (tests, CI, no key).
+* **Query** (`app/tools/search.py::search_contract_clauses`): cosine distance via pgvector, filtered by
+  tenant and contract, with a small keyword bonus for exact German terms. HNSW filters after its graph
+  walk, so with many tenants a filtered query could return too few rows; the query therefore enables
+  `hnsw.iterative_scan = relaxed_order` and `ef_search = 100` (pgvector 0.8+).
+* **Use:** the assistant answers from the top passages (scores are returned to the UI under "Vector
+  search") plus the verified facts; passages below `MIN_RETRIEVAL_SCORE` are ignored, and instruction-like
+  passages are neutralised before they reach the model.

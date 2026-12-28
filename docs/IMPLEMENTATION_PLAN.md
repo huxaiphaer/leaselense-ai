@@ -36,6 +36,15 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) and the ADRs in [adr/](adr/).
 * The evaluation found findings created inside the Verification Agent (conflicts, injection flags)
   that skipped the evidence check: all findings now pass through the same check.
 * Chat answers in German for English questions and "[S1, S2]" citation style: prompt + normalisation.
+* pgvector HNSW + tenant filter returned too few rows once many tenants existed: iterative scans.
+* Independent code review (11 findings, fixed with regression tests): values re-derived from the
+  page text instead of the model's quote; a failed parallel branch no longer rebuilds findings; per-contract
+  advisory lock and freshness check in verification; only the newest paused run is resumed; months
+  must sit next to "Monat/month"; no false invoice-total or lease-conflict findings; amended end dates
+  cite the amendment; chat number guard ignores figures from the question and superseded values;
+  deleting a document recomputes its contract; phone redaction no longer eats reference numbers.
+  The request-size cap is enforced by nginx (20 MB) in front of the API. Not changed: per-node LLM
+  call counts in the trace are approximate for the two parallel nodes.
 
 ## Not done / next steps
 * OCR itself (scans are detected and flagged, not read): add Tesseract or a vision model.

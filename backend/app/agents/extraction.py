@@ -387,18 +387,39 @@ def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
-def quote_on_page(quote: str, page_text: str, threshold: float = 0.92) -> bool:
-    q, p = _norm(quote), _norm(page_text)
-    if not q:
-        return False
-    if q in p:
-        return True
+def _norm_case(s: str) -> str:
+    s = s.replace("\u00a0", " ").replace("„", '"').replace("“", '"').replace("”", '"')
+    return re.sub(r"\s+", " ", s).strip()
+
+
+MIN_QUOTE_CHARS = 8
+
+
+def find_quote(quote: str, page_text: str, threshold: float = 0.92) -> str | None:
+    """Locate a quotation on a page and return the PAGE's own text for that span (whitespace
+    normalised), or None. Callers check values against this span, never against the model's
+    quote, so an altered digit in a near-identical quote cannot slip through."""
+    q, cased = _norm_case(quote), _norm_case(page_text)
+    if len(q) < MIN_QUOTE_CHARS:
+        return None
+    low = cased.lower()
+    if len(low) != len(cased):  # exotic case folding: fall back to the lower-cased text
+        cased = low
+    i = low.find(q.lower())
+    if i >= 0:
+        return cased[i : i + len(q)]
     # tolerate small OCR/whitespace differences: best matching window of the same length
-    m = SequenceMatcher(None, p, q, autojunk=False)
+    m = SequenceMatcher(None, low, q.lower(), autojunk=False)
     block = max(m.get_matching_blocks(), key=lambda b: b.size)
     start = max(0, block.a - block.b)
-    window = p[start : start + len(q) + 10]
-    return SequenceMatcher(None, window, q, autojunk=False).ratio() >= threshold
+    window = cased[start : start + len(q)]
+    if SequenceMatcher(None, window.lower(), q.lower(), autojunk=False).ratio() >= threshold:
+        return window
+    return None
+
+
+def quote_on_page(quote: str, page_text: str, threshold: float = 0.92) -> bool:
+    return find_quote(quote, page_text, threshold) is not None
 
 
 @dataclass
@@ -438,8 +459,14 @@ def _value_in_quote(spec: FieldSpec, value: object, quote: str) -> bool:
         m = month_in(quote) or (dates_in(quote) or [None])[0]
         return m is not None and m.replace(day=1) == value
     if spec.kind == "months":
-        words = [w for w, n in NUMWORDS.items() if n == value]
-        return bool(re.search(rf"\b{value}\b", quote)) or any(w in quote.lower() for w in words)
+        # the number must sit right next to the word "Monat(e)/month(s)", e.g. "sechs (6) Monaten"
+        for m in re.finditer(
+            r"\b(\d{1,2}|[a-zäöü]+)\s*(?:\(\s*\d{1,2}\s*\)\s*)?(?:monat|month)", quote, re.I
+        ):
+            raw = m.group(1).lower()
+            if (int(raw) if raw.isdigit() else NUMWORDS.get(raw)) == value:
+                return True
+        return False
     if spec.kind == "clause":
         # numbers in a clause summary must come from the quote (no invented figures)
         in_quote = set(amounts_in(quote))
@@ -457,17 +484,22 @@ def verify_field(spec: FieldSpec, cand: Candidate | None, pages: dict[int, str])
     if not cand.quote:
         return VerifiedField(None, cand.page, None, "unsupported", "no supporting quotation")
     page = cand.page if cand.page in pages else None
-    if page is None or not quote_on_page(cand.quote, pages[page]):
+    span = find_quote(cand.quote, pages[page]) if page is not None else None
+    if span is None:
         # the model may cite the wrong page: accept only if the quote is found on another page
-        found = [n for n, t in pages.items() if quote_on_page(cand.quote, t)]
-        if not found:
+        for n, t in pages.items():
+            span = find_quote(cand.quote, t)
+            if span is not None:
+                page = n
+                break
+        if span is None:
             return VerifiedField(
                 None, cand.page, cand.quote, "unsupported", "quotation not found in the document"
             )
-        page = found[0]
-    if not _value_in_quote(spec, value, cand.quote):
-        return VerifiedField(None, page, cand.quote, "unsupported", "value is not supported by the quotation")
-    return VerifiedField(value, page, cand.quote, "verified")
+    # the value must be supported by the page's own text for that span
+    if not _value_in_quote(spec, value, span):
+        return VerifiedField(None, page, span, "unsupported", "value is not supported by the quotation")
+    return VerifiedField(value, page, span, "verified")
 
 
 def serialize(value: object) -> object:

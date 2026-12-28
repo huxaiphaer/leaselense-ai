@@ -1,0 +1,141 @@
+# LeaseLens AI
+
+AI-powered commercial lease analysis for tenants in Germany. Upload rental agreements, amendments,
+invoices, service charge statements and rent adjustment letters (German or English). LeaseLens
+extracts the contract terms **with page-level evidence**, compares invoices with the terms in force,
+flags overpayments, risky clauses and deadlines, routes uncertain results to a human, and answers
+questions with citations.
+
+> Not legal advice. Contractual facts are quoted from your documents, calculations are deterministic,
+> and AI interpretations are labelled as such.
+
+**Live demo:** https://leaselens.153.75.248.169.sslip.io (press "Load demo data")
+· Swagger: https://leaselens.153.75.248.169.sslip.io/docs
+
+![Dashboard](docs/screenshots/01-dashboard.png)
+
+## What the demo shows (Berlin Coffee GmbH, fictional)
+Three German PDFs in `sample_documents/berlin-coffee/`: the lease (€2,500 base rent, €350 service
+charges, 120 m², 2026 to 2030, six months' notice), the 1st amendment (base rent €2,700 from
+1 January 2027) and the February 2027 invoice (base rent €2,800, service charges €350).
+
+The pipeline computes (none of it is hardcoded; the tests assert it):
+
+| | |
+|---|---|
+| Contractual base rent in force (Feb 2027) | €2,700 (amendment supersedes €2,500) |
+| Expected monthly payment | €3,050 |
+| Actually invoiced | €3,150 |
+| Potential overpayment | €100 per month |
+| Annual impact if repeated | €1,200 |
+
+Each figure links to document, page and the verbatim quotation.
+
+## Architecture
+* **Backend:** Python 3.12, FastAPI, Pydantic v2, LangChain + LangGraph, OpenAI-compatible LLM
+  (configurable model and base URL), PostgreSQL 16 + pgvector, SQLAlchemy 2 + Alembic, PyMuPDF,
+  optional LangSmith tracing.
+* **Frontend:** React + TypeScript (Vite), Tailwind CSS, shadcn/ui, Lucide icons, Recharts, react-pdf.
+* **Infra:** Docker, Docker Compose, GitHub Actions, Pytest, Ruff. Deployed on Coolify.
+
+Workflow (LangGraph, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for all diagrams):
+
+```mermaid
+flowchart TD
+    A[Upload PDF Documents] --> B[Document Classification]
+    B --> C[Text Extraction]
+    C --> D[Contract Extraction Agent]
+    D --> E[Financial Analysis Agent]
+    D --> F[Risk Detection Agent]
+    E --> G[Verification Agent]
+    F --> G
+    G --> H{Evidence sufficient?}
+    H -->|Yes| I[Generate Report]
+    H -->|No| J[Human Review]
+    J --> G
+    I --> K[Dashboard]
+    I --> L[RAG Chat Assistant]
+```
+
+Key design choices ([ADRs](docs/adr/)):
+1. **Deterministic first, hybrid extraction.** A German/English rule extractor and the LLM
+   (Pydantic structured output) both return `{value, page, quote}`; a value survives only if its
+   quote is on the cited page and the value is derivable from the quote. Agreement gives confidence
+   1.0, disagreement becomes a conflict for review. Missing information stays `null`.
+2. **Calculations are Python tools with `Decimal`**: `calculate_monthly_rent`, `calculate_annual_rent`,
+   `calculate_rent_per_sqm`, `compare_service_charges`, `detect_overpayments`,
+   `calculate_notice_deadline`, plus `search_contract_clauses` and `retrieve_document_evidence`.
+3. **Amendments supersede by effective date**; every invoice is checked against the terms in force
+   for its own billing month.
+4. **Human in the loop** via LangGraph `interrupt()` with a Postgres checkpointer; a review decision
+   resumes the run (loops back to verification, then report).
+5. **Guardrails:** prompt-injection screening and removal, untrusted-data delimiters, redaction of
+   bank/contact/tax data before LLM calls and in logs, number guard on generated text, chat answers
+   without valid citations are withheld, tenant isolation (API key per tenant, 404 across tenants),
+   bounded retries, daily LLM budget cap, token/cost/latency tracking per call.
+
+## Run locally
+
+```bash
+cp .env.example .env          # optional: set OPENAI_API_KEY (or leave empty for deterministic mode)
+docker compose up --build
+```
+* App: http://localhost:8080 (API key `demo-berlin-coffee-key` is preconfigured)
+* API + Swagger: http://localhost:8000/docs
+
+Without an API key everything runs deterministically (rules + hashing embeddings, zero cost). With a
+key, the LLM extracts in parallel to the rules, writes the executive summary and answers chat
+questions. Any OpenAI-compatible endpoint works (`OPENAI_BASE_URL`, `LLM_MODEL`).
+
+### Development
+```bash
+docker compose up -d db                         # Postgres + pgvector on :5432
+cd backend && uv sync
+export DATABASE_URL=postgresql+psycopg://leaselens:leaselens@localhost:5432/leaselens
+uv run alembic upgrade head && uv run uvicorn app.main:app --reload
+cd ../frontend && npm ci && npm run dev         # http://localhost:5173
+```
+
+### Tests, lint, evaluation
+```bash
+cd backend
+export TEST_DATABASE_URL=postgresql+psycopg://leaselens:leaselens@localhost:5432/leaselens_test
+uv run ruff check . && uv run pytest -q         # unit, integration, API, workflow, guardrails
+LLM_MODE=off uv run python eval/run_eval.py     # writes eval/results/*.json|md
+cd ../frontend && npm run lint && npm test && npm run build
+```
+
+## API
+| Method | Path | |
+|---|---|---|
+| POST | /api/v1/documents/upload | multipart `file`, optional `contract_id`, `analyze` |
+| POST | /api/v1/documents/{id}/analyze | runs the LangGraph workflow (202, background; `?sync=true` waits) |
+| GET | /api/v1/documents, /api/v1/documents/{id} | status, progress, extracted fields with evidence |
+| GET | /api/v1/documents/{id}/file, /pages/{n} | original PDF, page text |
+| GET | /api/v1/contracts, /api/v1/contracts/{id} | contracts, terms timeline, financials, report |
+| GET | /api/v1/contracts/{id}/risks | findings (risks, deadlines, conflicts, overpayments) |
+| GET | /api/v1/contracts/{id}/financial-analysis | expected vs charged per invoice |
+| GET | /api/v1/contracts/{id}/report | executive summary, facts, recommendations |
+| POST | /api/v1/contracts/{id}/chat | RAG assistant with citations |
+| POST | /api/v1/findings/{id}/review | approve / reject (resumes the paused workflow) |
+| GET | /api/v1/dashboard | portfolio KPIs, deadlines, discrepancy chart, AI usage |
+| POST | /api/v1/demo/load, /api/v1/demo/reset | demo helpers |
+| GET | /health | liveness + mode |
+
+All `/api` routes need `X-API-Key`.
+
+## Documentation
+* [AGENTS.md](AGENTS.md): development rules for humans and coding agents
+* [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): system, workflow, data model, extraction diagrams
+* [docs/EVALUATION.md](docs/EVALUATION.md): measured AI evaluation (both modes)
+* [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md): plan, progress, issues fixed, next steps
+* [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md): 15-minute interview walkthrough
+* [docs/adr/](docs/adr/): architectural decision records
+
+## Project layout
+```
+backend/   FastAPI app, LangGraph agents, tools, Alembic, tests, eval
+frontend/  React + Vite + Tailwind + shadcn/ui
+sample_documents/berlin-coffee/  the three demo PDFs
+docs/      architecture, ADRs, evaluation, demo guide, screenshots
+```

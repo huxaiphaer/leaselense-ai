@@ -64,6 +64,8 @@ class LeaseState(TypedDict, total=False):
     contract_id: str | None
     fin_drafts: list[dict]
     risk_drafts: list[dict]
+    fin_basis: str
+    risk_basis: str
     evidence_sufficient: bool
     review_rounds: int
     outcome: str
@@ -277,20 +279,38 @@ def _contract_docs(db: Session, contract_id: str, include_id: str | None):
     return docs, lease, by, A.build_terms(lease, by["amendment"])
 
 
+def _docs_fingerprint(docs: list[A.Doc]) -> str:
+    """Which documents (and which extraction of each) an analysis was based on."""
+    import hashlib
+
+    raw = "|".join(
+        f"{d.id}:{hashlib.sha1(json.dumps(d.fields, sort_keys=True, default=str).encode()).hexdigest()}"  # noqa: S324
+        for d in sorted(docs, key=lambda d: d.id)
+    )
+    return hashlib.sha1(raw.encode()).hexdigest()  # noqa: S324
+
+
+def _lock_contract(db: Session, contract_id: str) -> None:
+    """Serialise contract-level writes (verification, report) across concurrent runs."""
+    from sqlalchemy import text
+
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"contract:{contract_id}"})
+
+
 @node("financial_analysis", 65, "Comparing invoices with contract terms…")
 def financial_node(state: LeaseState, config: RunnableConfig) -> dict:
     with SessionLocal() as db:
-        _, _, by, terms = _contract_docs(db, state["contract_id"], state["document_id"])
+        docs, _, by, terms = _contract_docs(db, state["contract_id"], state["document_id"])
     _, drafts = A.financial_analysis(terms, by["invoice"], _today(config))
-    return {"fin_drafts": [A.draft_to_dict(d) for d in drafts]}
+    return {"fin_drafts": [A.draft_to_dict(d) for d in drafts], "fin_basis": _docs_fingerprint(docs)}
 
 
 @node("risk_detection", 65, "Detecting risky clauses and deadlines…")
 def risk_node(state: LeaseState, config: RunnableConfig) -> dict:
     with SessionLocal() as db:
-        _, lease, by, terms = _contract_docs(db, state["contract_id"], state["document_id"])
+        docs, lease, by, terms = _contract_docs(db, state["contract_id"], state["document_id"])
     drafts = A.detect_risks(lease, by["amendment"], by["rent_adjustment_letter"], _today(config), terms)
-    return {"risk_drafts": [A.draft_to_dict(d) for d in drafts]}
+    return {"risk_drafts": [A.draft_to_dict(d) for d in drafts], "risk_basis": _docs_fingerprint(docs)}
 
 
 # --- 5. verification + evidence gate ------------------------------------------------------
@@ -298,11 +318,25 @@ def risk_node(state: LeaseState, config: RunnableConfig) -> dict:
 
 @node("verification", 80, "Verifying evidence for every finding…")
 def verification_node(state: LeaseState, config: RunnableConfig) -> dict:
+    if state.get("error"):
+        # a parallel branch failed: never rebuild findings from a partial draft set
+        return {}
+    today = _today(config)
     with SessionLocal() as db:
+        _lock_contract(db, state["contract_id"])
         contract = db.get(Contract, state["contract_id"])
-        docs, _, by, terms = _contract_docs(db, state["contract_id"], state["document_id"])
-        financial, _ = A.financial_analysis(terms, by["invoice"], _today(config))
-        drafts = [A.draft_from_dict(d) for d in state.get("fin_drafts", []) + state.get("risk_drafts", [])]
+        docs, lease, by, terms = _contract_docs(db, state["contract_id"], state["document_id"])
+        financial, fin = A.financial_analysis(terms, by["invoice"], today)
+        basis = _docs_fingerprint(docs)
+        if state.get("fin_basis") == basis == state.get("risk_basis"):
+            drafts = [
+                A.draft_from_dict(d) for d in state.get("fin_drafts", []) + state.get("risk_drafts", [])
+            ]
+        else:
+            # documents changed since the parallel agents ran (another upload, a resumed review):
+            # recompute from the current documents so no newer finding is dropped
+            risks = A.detect_risks(lease, by["amendment"], by["rent_adjustment_letter"], today, terms)
+            drafts = fin + risks
         checked = A.verify(docs, drafts, contract.reference)
         stored = sync_findings(db, contract, checked)
         sufficient = not any(f.status == "pending_review" for f in stored)
@@ -547,7 +581,9 @@ def load_docs(db: Session, contract_id: str, include_id: str | None = None) -> l
     ).all()
     out = []
     for d in docs:
-        if not d.extraction or (d.status not in ("analyzed", "needs_review") and str(d.id) != include_id):
+        # the latest successful extraction counts even while a re-run is in progress or after a
+        # re-run failed; otherwise one failed re-analysis would silently drop the lease
+        if not d.extraction:
             continue
         out.append(
             A.Doc(
@@ -706,6 +742,7 @@ def run_document_analysis(db: Session, document_id: str, today: date | None = No
     run = AnalysisRun(tenant_id=doc.tenant_id, document_id=doc.id, contract_id=doc.contract_id)
     db.add(run)
     doc.status, doc.progress, doc.error = "processing", 5, None
+    doc.progress_message = "Starting analysis…"
     db.commit()
     usage, started = UsageLog(), time.perf_counter()
     state = get_graph().invoke(
@@ -721,12 +758,24 @@ def run_document_analysis(db: Session, document_id: str, today: date | None = No
 
 
 def resume_after_review(db: Session, contract_id: str, today: date | None = None) -> list[AnalysisRun]:
-    """Resume every run of this contract that is paused at human_review (loops to verification)."""
+    """Resume the newest run of this contract paused at human_review (it loops back to verification,
+    which recomputes from the current documents). Older paused runs would replay stale state, so
+    they are superseded instead."""
     runs = db.scalars(
         select(AnalysisRun)
         .where(AnalysisRun.contract_id == contract_id, AnalysisRun.status == "awaiting_review")
         .order_by(AnalysisRun.started_at)
     ).all()
+    if not runs:
+        return []
+    for old in runs[:-1]:
+        old.status, old.finished_at = "superseded", datetime.now(UTC)
+        doc = db.get(Document, old.document_id)
+        if doc and doc.status == "needs_review":
+            doc.status, doc.progress = "analyzed", 100
+            doc.progress_message = "Analysis complete (review resolved in a later run)."
+    db.commit()
+    runs = runs[-1:]
     for run in runs:
         usage, started = UsageLog(), time.perf_counter()
         state = get_graph().invoke(

@@ -218,3 +218,87 @@ def test_chat_says_when_evidence_is_insufficient(client, headers, analyze_case):
         json={"question": "Is a parking space included?"},
     ).json()
     assert a["insufficient_evidence"] and a["citations"] == []
+
+
+def test_chat_retrieval_uses_pgvector_scores(client, headers, analyze_case):
+    analyze_case("berlin_coffee")
+    c = _contract(client, headers)
+    a = client.post(
+        f"/api/v1/contracts/{c['id']}/chat",
+        headers=headers,
+        json={"question": "Wann endet das Mietverhältnis?"},
+    ).json()
+    assert a["retrieval"]["vector_store"].startswith("PostgreSQL pgvector")
+    scores = [p["score"] for p in a["retrieval"]["passages"]]
+    assert scores and scores == sorted(scores, reverse=True)
+    top3 = a["retrieval"]["passages"][:3]
+    assert any(p["document"].startswith("01_") and p["page"] == 1 for p in top3)  # § 2 Mietzeit
+
+
+# --- regressions from the independent review ---------------------------------------------
+
+
+def _findings(client, headers, cid):
+    return client.get(f"/api/v1/contracts/{cid}/risks", headers=headers).json()
+
+
+def test_failed_branch_keeps_findings_and_review_decisions(client, headers, analyze_case, monkeypatch):
+    docs, contracts = analyze_case("berlin_coffee")
+    cid = contracts[0]["id"]
+    (over,) = [f for f in _findings(client, headers, cid) if f["kind"] == "overpayment"]
+    client.post(f"/api/v1/findings/{over['id']}/review", headers=headers, json={"decision": "approve"})
+
+    from app.agents import analysis
+
+    real, calls = analysis.financial_analysis, {"n": 0}
+
+    def flaky(*a, **k):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("boom")
+        return real(*a, **k)
+
+    monkeypatch.setattr(analysis, "financial_analysis", flaky)
+    r = client.post(f"/api/v1/documents/{docs[0]['id']}/analyze?sync=true", headers=headers)
+    assert r.json()["status"] == "failed"
+    after = [f for f in _findings(client, headers, cid) if f["kind"] == "overpayment"]
+    assert after and after[0]["id"] == over["id"] and after[0]["status"] == "approved"
+    # the lease's last good extraction still counts for the contract
+    monkeypatch.setattr(analysis, "financial_analysis", real)
+    client.post(f"/api/v1/documents/{docs[2]['id']}/analyze?sync=true", headers=headers)
+    c = client.get(f"/api/v1/contracts/{cid}", headers=headers).json()
+    assert c["financial"]["potential_monthly_overpayment"] == "100.00"
+
+
+def test_resume_after_concurrent_uploads_keeps_newer_findings(client, headers, analyze_case, case_files):
+    docs, contracts = analyze_case("conflict_amend")  # paused run R3
+    cid = contracts[0]["id"]
+    inv = case_files("berlin_coffee")[2]
+    up = client.post(
+        "/api/v1/documents/upload",
+        headers=headers,
+        files={"file": (inv.name, inv.read_bytes(), "application/pdf")},
+    ).json()
+    client.post(f"/api/v1/documents/{up['id']}/analyze?sync=true", headers=headers)  # paused run R4
+    over = [f for f in _findings(client, headers, cid) if f["kind"] == "overpayment"]
+    assert over
+    client.post(f"/api/v1/findings/{over[0]['id']}/review", headers=headers, json={"decision": "approve"})
+    for f in _findings(client, headers, cid):
+        if f["status"] == "pending_review":
+            client.post(f"/api/v1/findings/{f['id']}/review", headers=headers, json={"decision": "approve"})
+    final = [f for f in _findings(client, headers, cid) if f["kind"] == "overpayment"]
+    assert [f["id"] for f in final] == [over[0]["id"]] and final[0]["status"] == "approved"
+    c = client.get(f"/api/v1/contracts/{cid}", headers=headers).json()
+    assert c["review_status"] == "clear" and c["report"]["pending_review"] == 0
+
+
+def test_deleting_the_amendment_recomputes_the_contract(client, headers, analyze_case):
+    docs, contracts = analyze_case("berlin_coffee")
+    cid = contracts[0]["id"]
+    assert client.delete(f"/api/v1/documents/{docs[1]['id']}", headers=headers).status_code == 204
+    c = client.get(f"/api/v1/contracts/{cid}", headers=headers).json()
+    # without the amendment the €2,800 invoice is €300 above the original €2,500 rent
+    assert c["financial"]["current"]["monthly_base_rent"] == "2500.00"
+    assert c["financial"]["potential_monthly_overpayment"] == "300.00"
+    for f in _findings(client, headers, cid):
+        assert all(e["document_id"] != docs[1]["id"] for e in f["evidence"])

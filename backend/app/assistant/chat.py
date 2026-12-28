@@ -55,6 +55,7 @@ class ChatResult:
     mode: str
     disclaimer: str = DISCLAIMER
     usage: dict = field(default_factory=dict)
+    retrieval: dict = field(default_factory=dict)
 
 
 class _LLMAnswer(BaseModel):
@@ -89,7 +90,7 @@ class _Sources:
         return sid
 
     def hit(self, h: ClauseHit) -> str | None:
-        return self.add(
+        sid = self.add(
             {
                 "document_id": h.document_id,
                 "document": h.document,
@@ -99,6 +100,10 @@ class _Sources:
             },
             kind="passage",
         )
+        for src in self.items:
+            if src.id == sid:
+                src.score = h.score
+        return sid
 
 
 def _cite(*ids: str | None) -> str:
@@ -141,7 +146,11 @@ def _deterministic(
             f"{eur(parse_amount(cur.get('monthly_service_charges')))} service charges{_cite(s2)}, "
             f"so the expected monthly payment is {eur(parse_amount(cur.get('monthly_total')))} (calculated)."
         )
-        sup = cur.get("superseded") or []
+        sup = [
+            e
+            for e in cur.get("superseded") or []
+            if e.get("term", "monthly_base_rent") == "monthly_base_rent"
+        ]
         if sup:
             old = sup[0]
             s0 = src.add(old.get("evidence"))
@@ -265,9 +274,23 @@ def _deterministic(
 
 
 def _lease_field_getter(contract: Contract):
-    lease = next((d for d in contract.documents if d.doc_type == "lease_agreement" and d.extraction), None)
+    """Lease fields for the assistant: the newest lease (as the analysis uses), with the end date
+    taken from the terms timeline so an amendment that extends the lease is respected."""
+    leases = sorted(
+        (d for d in contract.documents if d.doc_type == "lease_agreement" and d.extraction),
+        key=lambda d: d.created_at,
+    )
+    lease = leases[-1] if leases else None
 
     def get(name: str) -> dict | None:
+        if name == "end_date" and contract.terms:
+            from datetime import date
+
+            from app.agents.analysis import term_at
+
+            entry = term_at(contract.terms, "end_date", date.today())
+            if entry and entry.get("evidence"):
+                return {"value": entry["value"], "evidence": entry["evidence"]}
         if lease is None:
             return None
         f = lease.extraction.get("fields", {}).get(name)
@@ -296,11 +319,17 @@ def answer_question(db: Session, contract: Contract, question: str) -> ChatResul
     hits = search_contract_clauses(db, contract.tenant_id, question, contract.id, k=6)
     src = _Sources()
     usage = UsageLog()
+    retrieval = {
+        "vector_store": "PostgreSQL pgvector (HNSW, cosine)",
+        "embeddings": settings.embedding_model if settings.use_remote_embeddings else "hash (offline)",
+        "passages": [{"document": h.document, "page": h.page, "score": h.score} for h in hits],
+    }
 
     if settings.llm_enabled:
         result = _llm_answer(contract, findings, hits, question, src, usage)
         if result is not None:
             result.usage = _usage(db, contract, usage, started)
+            result.retrieval = retrieval
             return result
         src = _Sources()  # fall back cleanly
     text, insufficient, basis = _deterministic(contract, findings, hits, question, src)
@@ -312,6 +341,7 @@ def answer_question(db: Session, contract: Contract, question: str) -> ChatResul
         basis=basis,
         mode="deterministic",
         usage=_usage(db, contract, usage, started),
+        retrieval=retrieval,
     )
 
 
@@ -329,7 +359,7 @@ def _llm_answer(contract, findings, hits, question, src: _Sources, usage: UsageL
         )
         for old in cur.get("superseded") or []:
             facts.append(
-                f"SUPERSEDED (no longer valid): {old['value']} EUR from {old['effective_from']} "
+                f"SUPERSEDED (no longer valid) {old.get('term', 'term')}: {old['value']} from {old['effective_from']} "
                 f"[{src.add(old.get('evidence'))}]"
             )
     for f in findings:
@@ -379,9 +409,20 @@ def _llm_answer(contract, findings, hits, question, src: _Sources, usage: UsageL
         {c for c in [*out.cited_sources, *re.findall(r"\[(S\d+)\]", out.answer)] if c in valid},
         key=lambda x: int(x[1:]),
     )
+    answer_amounts = amounts_in(re.sub(r"\[S\d+\]", "", out.answer))
+    # figures may only come from the facts and passages, never from the question itself
+    allowed = set(amounts_in("\n".join(facts) + "\n".join(passages)))
+    superseded = {a for e in cur.get("superseded") or [] for a in amounts_in(str(e.get("value")))}
+    current_allowed = allowed - superseded
+    mentions_supersession = re.search(
+        r"supersed|replac|earlier|previous|no longer|ersetzt|vorher|bisher|\balte[nr]?\b", out.answer, re.I
+    )
+    numbers_ok = all(
+        a in current_allowed or (a in superseded and mentions_supersession) for a in answer_amounts
+    )
     if out.insufficient_evidence:
         return ChatResult(
-            out.answer or INSUFFICIENT,
+            out.answer if (out.answer and numbers_ok) else INSUFFICIENT,
             [s.public() for s in src.items if s.id in cited],
             True,
             "contractual_fact",
@@ -395,9 +436,8 @@ def _llm_answer(contract, findings, hits, question, src: _Sources, usage: UsageL
             "contractual_fact",
             "llm",
         )
-    allowed = set(amounts_in(prompt))
-    if any(a not in allowed for a in amounts_in(re.sub(r"\[S\d+\]", "", out.answer))):
-        return None  # a figure not present in any source: don't show it
+    if not numbers_ok:
+        return None  # a figure not present in any source (or a superseded one shown as current)
     return ChatResult(
         out.answer,
         [s.public() for s in src.items if s.id in cited],
