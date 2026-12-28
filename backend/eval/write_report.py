@@ -36,9 +36,13 @@ def main() -> None:
     chat = llm["cases"]["berlin_coffee"]["chat"][:7]
     fallback = [q["q"] for q in chat if q.get("mode") == "deterministic"]
     template = (ROOT / "eval/EVALUATION.template.md").read_text()
-    out = (template.replace("{{ROWS}}", rows).replace("{{DATE}}", llm["run_at"][:10])
-           .replace("{{MODEL}}", str(llm["model"])).replace("{{EMB}}", llm["embeddings"])
-           .replace("{{FALLBACK}}", ", ".join(f'"{q}"' for q in fallback) or "none"))
+    out = (
+        template.replace("{{ROWS}}", rows)
+        .replace("{{DATE}}", llm["run_at"][:10])
+        .replace("{{MODEL}}", str(llm["model"]))
+        .replace("{{EMB}}", llm["embeddings"])
+        .replace("{{FALLBACK}}", ", ".join(f'"{q}"' for q in fallback) or "none")
+    )
     (ROOT.parent / "docs/EVALUATION.md").write_text(out)
     print("wrote docs/EVALUATION.md")
 
