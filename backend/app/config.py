@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     llm_max_retries: int = 2  # bounded retries per LLM node
     llm_input_cost_per_mtok: Decimal = Decimal("0.40")
     llm_output_cost_per_mtok: Decimal = Decimal("1.60")
+    # hard daily spend cap across all tenants; above it the app runs deterministic only
+    llm_daily_budget_usd: Decimal = Decimal("1.00")
     # "auto": use the LLM when a key is set, else deterministic extractors only
     llm_mode: str = Field(default="auto", pattern="^(auto|off|on)$")
 

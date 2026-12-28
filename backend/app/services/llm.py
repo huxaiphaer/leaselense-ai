@@ -64,10 +64,32 @@ class UsageLog:
         ]
 
 
+def spent_today() -> Decimal:
+    from datetime import UTC, datetime
+
+    from sqlalchemy import func, select
+
+    from app.db import SessionLocal
+    from app.models import LLMCall
+
+    start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    try:
+        with SessionLocal() as db:
+            return Decimal(
+                db.scalar(
+                    select(func.coalesce(func.sum(LLMCall.cost_usd), 0)).where(LLMCall.created_at >= start)
+                )
+            )
+    except Exception:  # noqa: BLE001 - no DB (unit tests): no spend recorded
+        return Decimal("0")
+
+
 def _chat_model():
     s = get_settings()
     if not s.llm_enabled:
         raise LLMUnavailable("No LLM configured (set OPENAI_API_KEY or LLM_MODE=on).")
+    if spent_today() >= s.llm_daily_budget_usd:
+        raise LLMUnavailable("Daily LLM budget reached; using deterministic analysis.")
     from langchain_openai import ChatOpenAI
 
     return ChatOpenAI(

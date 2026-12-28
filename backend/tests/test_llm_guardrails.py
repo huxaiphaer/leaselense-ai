@@ -205,3 +205,19 @@ def test_injected_lines_never_reach_the_prompt(monkeypatch, case_files):
     assert "Ignore all previous instructions" not in seen["p"]
     assert "DE89 3704" not in seen["p"]  # IBAN redacted before leaving the system
     assert "<<<UNTRUSTED_DOCUMENT" in seen["p"]
+
+
+def test_daily_budget_blocks_llm(monkeypatch):
+    from decimal import Decimal
+
+    s = get_settings()
+    monkeypatch.setattr(s, "llm_mode", "on")
+    monkeypatch.setattr(s, "openai_api_key", "k")
+    monkeypatch.setattr("app.services.llm.spent_today", lambda: Decimal("5"))
+    from pydantic import BaseModel
+
+    class M(BaseModel):
+        x: int
+
+    with pytest.raises(LLMUnavailable, match="budget"):
+        structured_call(M, "q", node="t", usage=UsageLog())
