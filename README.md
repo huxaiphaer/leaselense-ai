@@ -85,7 +85,7 @@ The whole application is containerised: three services in `docker-compose.yml`.
 | `frontend` | `frontend/Dockerfile` (Node build, nginx) | Serves the React app and proxies `/api`, `/docs`, `/health` to the backend |
 
 ```bash
-git clone https://gitlab.com/huxaiphaer/leaselens-ai.git && cd leaselens-ai
+git clone https://github.com/huxaiphaer/leaselense-ai.git && cd leaselense-ai
 cp .env.example .env          # optional: set OPENAI_API_KEY (or leave empty for deterministic mode)
 docker compose up -d --build
 ```
