@@ -168,7 +168,12 @@ All data routes need a session cookie (web app) or an `X-API-Key` header (script
 
 ## Project layout
 ```
-backend/   FastAPI app, LangGraph agents, tools, Alembic, tests, eval
+backend/   Alembic, tests, eval and the FastAPI app, structured as MVC:
+  app/models/       Model: tables and tenant-scoped queries
+  app/views/        View: response schemas and presenters (rendered by React)
+  app/controllers/  Controller: one thin router per resource
+  app/services/     use cases: analysis, ingest, portfolio totals, LLM client
+  app/agents/       LangGraph workflow; app/tools/ deterministic maths and search
 frontend/  React + Vite + Tailwind + shadcn/ui
 sample_documents/berlin-coffee/  the three demo PDFs
 docs/      architecture, ADRs, evaluation, demo guide, screenshots

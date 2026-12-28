@@ -142,3 +142,14 @@ class AnalyzeResponse(BaseModel):
     status: str
     run_id: uuid.UUID | None = None
     message: str
+
+
+class LoginIn(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class UserOut(BaseModel):
+    email: str
+    name: str
+    organisation: str

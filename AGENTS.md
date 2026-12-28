@@ -37,6 +37,10 @@ cd ../frontend && npm ci && npm run lint && npm test && npm run build
 ```
 
 ## Layout
+- `backend/app/models/`: MODEL, tables and every tenant-scoped read (`queries.py`)
+- `backend/app/views/`: VIEW, response schemas and the functions that fill them (React renders them)
+- `backend/app/controllers/`: CONTROLLER, one thin router per resource: no SQL, no calculations
+- `backend/app/services/`: use cases the controllers call (analysis, ingest, portfolio, demo, LLM)
 - `backend/app/agents/`: LangGraph workflow (`graph.py`), agents (`classify.py`, `extraction.py`,
   `analysis.py`, `report.py`), field catalogue (`fields.py`), checkpointer
 - `backend/app/tools/`: typed deterministic tools (finance, money/date parsing, retrieval)

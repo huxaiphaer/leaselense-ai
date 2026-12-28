@@ -111,7 +111,7 @@ def analyze_case(client, headers, case_files, monkeypatch):
 
     orig = graph.run_document_analysis
     monkeypatch.setattr(
-        "app.api.documents.run_document_analysis", lambda db, doc_id, today=None: orig(db, doc_id, TODAY)
+        "app.services.analysis.run_document_analysis", lambda db, doc_id, today=None: orig(db, doc_id, TODAY)
     )
 
     def run(name: str):

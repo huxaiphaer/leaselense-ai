@@ -5,9 +5,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import delete, select, text
 
-from app.api import auth, contracts, dashboard, demo, documents
 from app.auth import hash_password, normalize_email, verify_password
 from app.config import get_settings
+from app.controllers import auth, contracts, dashboard, demo, documents
 from app.db import SessionLocal
 from app.models import AuthSession, Tenant, User
 from app.security import RedactingFilter, hash_api_key

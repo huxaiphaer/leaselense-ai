@@ -1,31 +1,16 @@
 """Sign in, sign out, and who am I."""
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app import auth
 from app.config import get_settings
 from app.db import get_db
-from app.models import Tenant, User
+from app.models import Tenant
+from app.views.accounts import user_view
+from app.views.schemas import LoginIn, UserOut
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
-
-
-class LoginIn(BaseModel):
-    email: str = Field(min_length=3, max_length=254)
-    password: str = Field(min_length=1, max_length=200)
-
-
-class UserOut(BaseModel):
-    email: str
-    name: str
-    organisation: str
-
-
-def _out(db: Session, user: User) -> UserOut:
-    tenant = db.get(Tenant, user.tenant_id)
-    return UserOut(email=user.email, name=user.name, organisation=tenant.name if tenant else "")
 
 
 @router.post("/login", response_model=UserOut, summary="Sign in; sets an HttpOnly session cookie")
@@ -47,7 +32,7 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
         secure=s.cookie_secure,
         samesite="lax",
     )
-    return _out(db, user)
+    return user_view(user, db.get(Tenant, user.tenant_id))
 
 
 @router.post("/logout", status_code=204, summary="Sign out; the session is revoked on the server")
@@ -63,4 +48,4 @@ def me(request: Request, db: Session = Depends(get_db)):
     user = auth.session_user(db, request)
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not signed in")
-    return _out(db, user)
+    return user_view(user, db.get(Tenant, user.tenant_id))

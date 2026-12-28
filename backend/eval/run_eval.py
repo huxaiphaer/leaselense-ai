@@ -58,9 +58,9 @@ def main() -> None:
     s = get_settings()
     mode = "llm" if s.llm_enabled else "deterministic"
     orig = graph.run_document_analysis
-    import app.api.documents as docs_api
+    from app.services import analysis as analysis_service
 
-    docs_api.run_document_analysis = lambda db, d, today=None: orig(db, d, TODAY)
+    analysis_service.run_document_analysis = lambda db, d, today=None: orig(db, d, TODAY)
     out = {
         "mode": mode,
         "model": s.llm_model if s.llm_enabled else None,
