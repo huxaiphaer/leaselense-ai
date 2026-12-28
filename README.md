@@ -74,14 +74,25 @@ Key design choices ([ADRs](docs/adr/)):
    without valid citations are withheld, tenant isolation (API key per tenant, 404 across tenants),
    bounded retries, daily LLM budget cap, token/cost/latency tracking per call.
 
-## Run locally
+## Run with Docker
+
+The whole application is containerised: three services in `docker-compose.yml`.
+
+| Service | Image | What it does |
+|---|---|---|
+| `db` | `pgvector/pgvector:pg16` | PostgreSQL with the pgvector extension (data in volume `pgdata`) |
+| `backend` | `backend/Dockerfile` (Python 3.12, uv) | Runs `alembic upgrade head`, then FastAPI on :8000; uploads in volume `storage` |
+| `frontend` | `frontend/Dockerfile` (Node build, nginx) | Serves the React app and proxies `/api`, `/docs`, `/health` to the backend |
 
 ```bash
+git clone https://gitlab.com/huxaiphaer/leaselens-ai.git && cd leaselens-ai
 cp .env.example .env          # optional: set OPENAI_API_KEY (or leave empty for deterministic mode)
-docker compose up --build
+docker compose up -d --build
 ```
-* App: http://localhost:8080 (API key `demo-berlin-coffee-key` is preconfigured)
-* API + Swagger: http://localhost:8000/docs
+* App: http://localhost:8080, then click **Load demo data** (API key `demo-berlin-coffee-key` is preconfigured)
+* API + Swagger: http://localhost:8000/docs (also via http://localhost:8080/docs)
+* Ports taken? `FRONTEND_PORT=18080 BACKEND_PORT=18000 docker compose up -d --build`
+* Reset everything: `docker compose down -v`
 
 Without an API key everything runs deterministically (rules + hashing embeddings, zero cost). With a
 key, the LLM extracts in parallel to the rules, writes the executive summary and answers chat

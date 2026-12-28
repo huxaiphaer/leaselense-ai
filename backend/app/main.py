@@ -1,9 +1,12 @@
 import logging
+import uuid
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select, text
+from sqlalchemy import text
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.api import contracts, dashboard, demo, documents
 from app.config import get_settings
@@ -17,12 +20,21 @@ for h in logging.getLogger().handlers:
 
 
 def seed_demo_tenant() -> None:
+    """Idempotent and race-safe: several workers start at once on a fresh database."""
     s = get_settings()
+    stmt = (
+        pg_insert(Tenant)
+        .values(
+            id=uuid.uuid4(),
+            name=s.demo_tenant_name,
+            api_key_hash=hash_api_key(s.demo_tenant_api_key),
+            created_at=datetime.now(UTC),
+        )
+        .on_conflict_do_nothing(index_elements=["api_key_hash"])
+    )
     with SessionLocal() as db:
-        digest = hash_api_key(s.demo_tenant_api_key)
-        if not db.scalar(select(Tenant).where(Tenant.api_key_hash == digest)):
-            db.add(Tenant(name=s.demo_tenant_name, api_key_hash=digest))
-            db.commit()
+        db.execute(stmt)
+        db.commit()
 
 
 @asynccontextmanager
