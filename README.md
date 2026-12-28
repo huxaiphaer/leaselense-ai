@@ -1,5 +1,7 @@
 # LeaseLens AI
 
+[![CI](https://github.com/huxaiphaer/leaselense-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/huxaiphaer/leaselense-ai/actions/workflows/ci.yml)
+
 AI-powered commercial lease analysis for tenants in Germany. Upload rental agreements, amendments,
 invoices, service charge statements and rent adjustment letters (German or English). LeaseLens
 extracts the contract terms **with page-level evidence**, compares invoices with the terms in force,
@@ -118,6 +120,21 @@ uv run ruff check . && uv run pytest -q         # unit, integration, API, workfl
 LLM_MODE=off uv run python eval/run_eval.py     # writes eval/results/*.json|md
 cd ../frontend && npm run lint && npm test && npm run build
 ```
+
+End-to-end (Playwright, real browser against the full Docker stack; it resets the demo account's data):
+```bash
+docker compose up -d --build --wait
+cd frontend && npx playwright install chromium && npm run test:e2e
+```
+
+| Suite | What it proves |
+|---|---|
+| Backend (Pytest, real PostgreSQL) | money and deadline maths, extraction, evidence checks, review workflow, sign-in, tenant isolation, prompt-injection guardrails |
+| Frontend (Vitest) | sign-in gate, citations, evidence navigation, quote highlighting, formatting |
+| End-to-end (Playwright) | three PDFs in, the €100 overpayment out, with the highlighted source and a cited answer |
+| AI evaluation (`backend/eval`) | extraction and detection quality on a labelled dataset |
+
+All of them run in GitHub Actions on every push.
 
 ## API
 | Method | Path | |
