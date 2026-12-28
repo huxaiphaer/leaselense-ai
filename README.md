@@ -9,8 +9,8 @@ questions with citations.
 > Not legal advice. Contractual facts are quoted from your documents, calculations are deterministic,
 > and AI interpretations are labelled as such.
 
-**Live demo:** https://leaselens.153.75.248.169.sslip.io (press "Load demo data")
-· Swagger: https://leaselens.153.75.248.169.sslip.io/docs
+**Live demo:** https://leaselens.pixsar.io (sign-in required, credentials on request)
+· Swagger: https://leaselens.pixsar.io/docs
 
 ![Dashboard](docs/screenshots/01-dashboard.png)
 
@@ -71,7 +71,7 @@ Key design choices ([ADRs](docs/adr/)):
    resumes the run (loops back to verification, then report).
 5. **Guardrails:** prompt-injection screening and removal, untrusted-data delimiters, redaction of
    bank/contact/tax data before LLM calls and in logs, number guard on generated text, chat answers
-   without valid citations are withheld, tenant isolation (API key per tenant, 404 across tenants),
+   without valid citations are withheld, tenant isolation (server-side sessions or an API key per tenant, 404 across tenants),
    bounded retries, daily LLM budget cap, token/cost/latency tracking per call.
 
 ## Run with Docker
@@ -89,7 +89,8 @@ git clone https://gitlab.com/huxaiphaer/leaselens-ai.git && cd leaselens-ai
 cp .env.example .env          # optional: set OPENAI_API_KEY (or leave empty for deterministic mode)
 docker compose up -d --build
 ```
-* App: http://localhost:8080, then click **Load demo data** (API key `demo-berlin-coffee-key` is preconfigured)
+* App: http://localhost:8080, sign in with `demo@leaselens.local` / `leaselens-demo` (local defaults, set
+  `DEMO_USER_*` in `.env` to change them), then click **Load demo data**
 * API + Swagger: http://localhost:8000/docs (also via http://localhost:8080/docs)
 * Ports taken? `FRONTEND_PORT=18080 BACKEND_PORT=18000 docker compose up -d --build`
 * Reset everything: `docker compose down -v`
@@ -121,6 +122,8 @@ cd ../frontend && npm run lint && npm test && npm run build
 ## API
 | Method | Path | |
 |---|---|---|
+| POST | /api/v1/auth/login, /api/v1/auth/logout | start / revoke a session (HttpOnly cookie) |
+| GET | /api/v1/auth/me | the signed-in user |
 | POST | /api/v1/documents/upload | multipart `file`, optional `contract_id`, `analyze` |
 | POST | /api/v1/documents/{id}/analyze | runs the LangGraph workflow (202, background; `?sync=true` waits) |
 | GET | /api/v1/documents, /api/v1/documents/{id} | status, progress, extracted fields with evidence |
@@ -135,7 +138,8 @@ cd ../frontend && npm run lint && npm test && npm run build
 | POST | /api/v1/demo/load, /api/v1/demo/reset | demo helpers |
 | GET | /health | liveness + mode |
 
-All `/api` routes need `X-API-Key`.
+All data routes need a session cookie (web app) or an `X-API-Key` header (scripts), see
+[ADR 0006](docs/adr/0006-session-cookie-authentication.md).
 
 ## Documentation
 * [AGENTS.md](AGENTS.md): development rules for humans and coding agents

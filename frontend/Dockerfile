@@ -6,8 +6,6 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-ARG VITE_API_KEY=demo-berlin-coffee-key
-ENV VITE_API_KEY=$VITE_API_KEY
 RUN npm run build
 
 # ---- serve ----

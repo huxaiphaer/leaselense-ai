@@ -9,29 +9,12 @@ import type {
   Finding,
   FinancialAnalysis,
   Report,
+  SessionUser,
 } from './types'
 
 export const API_BASE: string = import.meta.env.VITE_API_BASE ?? '/api/v1'
-export const DEFAULT_API_KEY: string = import.meta.env.VITE_API_KEY || 'demo-berlin-coffee-key'
-const STORAGE_KEY = 'leaselens.apiKey'
-
-export function getApiKey(): string {
-  try {
-    return localStorage.getItem(STORAGE_KEY) || DEFAULT_API_KEY
-  } catch {
-    return DEFAULT_API_KEY
-  }
-}
-
-export function setApiKey(key: string | null) {
-  try {
-    if (key && key.trim()) localStorage.setItem(STORAGE_KEY, key.trim())
-    else localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    /* storage unavailable */
-  }
-  window.dispatchEvent(new Event('leaselens:apikey'))
-}
+/** Fired when any request is answered with 401: the session is missing or has ended. */
+export const UNAUTHORIZED_EVENT = 'leaselens:unauthorized'
 
 export class ApiError extends Error {
   status: number
@@ -54,7 +37,7 @@ export function errorMessage(status: number, body: unknown): string {
       if (msgs.length) return msgs.join('; ')
     }
   }
-  if (status === 401) return 'The API key was rejected. Check it in Settings.'
+  if (status === 401) return 'Please sign in again.'
   if (status === 404) return 'Not found.'
   if (status === 413) return 'The file is too large.'
   if (status >= 500) return 'The server had a problem. Please try again in a moment.'
@@ -63,7 +46,6 @@ export function errorMessage(status: number, body: unknown): string {
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
-  headers.set('X-API-Key', getApiKey())
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
@@ -74,6 +56,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
     throw new ApiError(0, 'Cannot reach the LeaseLens API. Is the backend running?')
   }
   if (!res.ok) {
+    if (res.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
     let body: unknown = null
     try {
       body = await res.json()
@@ -91,6 +74,9 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
 const json = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) })
 
 export const api = {
+  me: () => request<SessionUser>('/auth/me'),
+  login: (email: string, password: string) => request<SessionUser>('/auth/login', json({ email, password })),
+  logout: () => request<void>('/auth/logout', { method: 'POST' }),
   dashboard: () => request<Dashboard>('/dashboard'),
   contracts: () => request<ContractSummary[]>('/contracts'),
   contract: (id: string) => request<ContractDetail>(`/contracts/${id}`),

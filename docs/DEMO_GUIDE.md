@@ -2,6 +2,7 @@
 
 ## 0. Before the call
 * Open the live app (URL in the README) or run `docker compose up --build` and open http://localhost:8080.
+* Sign in before the call; the session lasts three days.
 * Keep Swagger open in a second tab: `/docs`.
 * If the demo tenant has old data: Dashboard → "Reset demo" (or `POST /api/v1/demo/reset`).
 

@@ -6,7 +6,7 @@ import { Tip } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { useContracts } from './contracts-context'
 import { Logo } from './logo'
-import { SettingsDialog } from './settings-dialog'
+import { AccountDialog } from './account-dialog'
 
 interface NavItem {
   label: string
@@ -150,7 +150,7 @@ export function AppShell() {
                 <Scale className="size-3.5" /> Not legal advice
               </span>
             </Tip>
-            <SettingsDialog />
+            <AccountDialog />
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:p-0">

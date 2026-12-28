@@ -17,9 +17,15 @@ class Settings(BaseSettings):
     max_upload_mb: int = 15
     cors_origins: str = "http://localhost:5173,http://localhost:8080"
 
-    # Tenant isolation: every request carries X-API-Key. The demo tenant is seeded on start.
+    # Tenant isolation: a request is tied to a tenant by its session cookie (web app) or X-API-Key
+    # (scripts). The demo tenant and its user are seeded on start; change both secrets when public.
     demo_tenant_name: str = "Berlin Coffee GmbH (demo)"
     demo_tenant_api_key: str = "demo-berlin-coffee-key"
+    demo_user_email: str = "demo@leaselens.local"
+    demo_user_name: str = "Demo User"
+    demo_user_password: str = "leaselens-demo"  # noqa: S105 - local default, overridden when deployed
+    session_hours: int = 72
+    cookie_secure: bool = False  # set to true behind HTTPS
 
     # LLM (OpenAI API or any OpenAI-compatible endpoint, e.g. OpenRouter)
     openai_api_key: str | None = None

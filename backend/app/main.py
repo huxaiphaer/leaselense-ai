@@ -1,17 +1,15 @@
 import logging
-import uuid
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
-from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy import delete, select, text
 
-from app.api import contracts, dashboard, demo, documents
+from app.api import auth, contracts, dashboard, demo, documents
+from app.auth import hash_password, normalize_email, verify_password
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import Tenant
+from app.models import AuthSession, Tenant, User
 from app.security import RedactingFilter, hash_api_key
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -19,27 +17,43 @@ for h in logging.getLogger().handlers:
     h.addFilter(RedactingFilter())
 
 
-def seed_demo_tenant() -> None:
-    """Idempotent and race-safe: several workers start at once on a fresh database."""
+def seed_demo_account() -> None:
+    """Create the demo tenant and user, or bring their secrets in line with the settings.
+
+    Idempotent, and serialised by an advisory lock because several workers start at once.
+    """
     s = get_settings()
-    stmt = (
-        pg_insert(Tenant)
-        .values(
-            id=uuid.uuid4(),
-            name=s.demo_tenant_name,
-            api_key_hash=hash_api_key(s.demo_tenant_api_key),
-            created_at=datetime.now(UTC),
-        )
-        .on_conflict_do_nothing(index_elements=["api_key_hash"])
-    )
+    key_hash = hash_api_key(s.demo_tenant_api_key)
+    email = normalize_email(s.demo_user_email)
     with SessionLocal() as db:
-        db.execute(stmt)
+        db.execute(text("select pg_advisory_xact_lock(727001)"))
+        tenant = db.scalar(select(Tenant).where(Tenant.api_key_hash == key_hash)) or db.scalar(
+            select(Tenant).where(Tenant.name == s.demo_tenant_name).order_by(Tenant.created_at)
+        )
+        if tenant is None:
+            tenant = Tenant(name=s.demo_tenant_name, api_key_hash=key_hash)
+            db.add(tenant)
+        tenant.api_key_hash = key_hash  # a rotated key keeps the tenant and its documents
+        db.flush()
+        user = db.scalar(select(User).where(User.email == email))
+        if user is None:
+            db.add(
+                User(
+                    tenant_id=tenant.id,
+                    email=email,
+                    name=s.demo_user_name,
+                    password_hash=hash_password(s.demo_user_password),
+                )
+            )
+        elif not verify_password(s.demo_user_password, user.password_hash):
+            user.password_hash = hash_password(s.demo_user_password)
+            db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
         db.commit()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    seed_demo_tenant()
+    seed_demo_account()
     yield
 
 
@@ -48,8 +62,8 @@ app = FastAPI(
     title="LeaseLens AI",
     version="0.1.0",
     description=(
-        "AI-powered commercial lease analysis for tenants in Germany. Every request needs an "
-        "`X-API-Key` header that identifies the tenant; data is isolated per tenant.\n\n"
+        "AI-powered commercial lease analysis for tenants in Germany. Sign in with "
+        "`POST /api/v1/auth/login` or send an `X-API-Key` header; data is isolated per tenant.\n\n"
         "Not legal advice: contractual facts are quoted with page references, calculations are "
         "deterministic and AI interpretations are labelled."
     ),
@@ -61,6 +75,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(contracts.router)
 app.include_router(dashboard.router)

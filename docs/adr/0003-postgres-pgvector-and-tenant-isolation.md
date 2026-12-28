@@ -9,6 +9,6 @@ cross-tenant access returns 404. Files are stored under a per-tenant directory w
 
 ## Consequences
 Simple to run (one service), transactional consistency between findings and vectors. For production:
-replace API keys with OIDC/JWT and add Postgres row-level security as a second line of defence.
+add OIDC sign-in (see ADR 0006 for the current sessions) and Postgres row-level security as a second line of defence.
 Embeddings: OpenAI-compatible model when a key exists, otherwise a deterministic hashing embedder
 (lexical) so retrieval still works offline; the evaluation report states which one ran.

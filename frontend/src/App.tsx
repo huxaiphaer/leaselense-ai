@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { FileText } from 'lucide-react'
+import { AuthProvider, useAuth } from '@/components/auth-context'
 import { AppShell } from '@/components/app-shell'
 import { ContractsProvider, useContracts } from '@/components/contracts-context'
 import { LoadDemoButton } from '@/components/load-demo-button'
@@ -11,6 +12,7 @@ import FinancialPage from '@/pages/financial'
 import AssistantPage from '@/pages/assistant'
 import RisksPage from '@/pages/risks'
 import ReportPage from '@/pages/report'
+import LoginPage from '@/pages/login'
 
 // Heavy pages (recharts, pdf.js) are split into their own chunks.
 const DashboardPage = lazy(() => import('@/pages/dashboard'))
@@ -55,11 +57,22 @@ function AppRoutes() {
   )
 }
 
+/** Signed-out visitors get the sign-in page at whatever URL they opened, so deep links survive. */
+function Gate() {
+  const { user, error, retry } = useAuth()
+  if (user) return <AppRoutes />
+  if (user === null) return <LoginPage />
+  if (error) return <div className="mx-auto max-w-lg p-6 pt-24"><ErrorState error={error} onRetry={retry} /></div>
+  return null
+}
+
 export default function App() {
   return (
     <TooltipProvider>
       <BrowserRouter>
-        <AppRoutes />
+        <AuthProvider>
+          <Gate />
+        </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>
   )

@@ -6,10 +6,11 @@ import logging
 import re
 from dataclasses import dataclass
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth import reject_cross_site, session_user
 from app.db import get_db
 from app.models import Tenant
 
@@ -19,11 +20,17 @@ def hash_api_key(key: str) -> str:
 
 
 def get_tenant(
+    request: Request,
     x_api_key: str | None = Header(default=None, alias="X-API-Key"),
     db: Session = Depends(get_db),
 ) -> Tenant:
+    """The caller's tenant, from an API key (scripts) or the session cookie (web app)."""
     if not x_api_key:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing X-API-Key header")
+        user = session_user(db, request)
+        if user is None:
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sign in, or send an X-API-Key header")
+        reject_cross_site(request)
+        return db.get_one(Tenant, user.tenant_id)
     digest = hash_api_key(x_api_key)
     tenant = db.scalar(select(Tenant).where(Tenant.api_key_hash == digest))
     if tenant is None or not hmac.compare_digest(tenant.api_key_hash, digest):

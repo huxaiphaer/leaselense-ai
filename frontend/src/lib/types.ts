@@ -281,3 +281,9 @@ export interface AnalyzeResponse {
   run_id: string | null
   message: string
 }
+
+export interface SessionUser {
+  email: string
+  name: string
+  organisation: string
+}

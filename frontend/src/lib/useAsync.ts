@@ -44,12 +44,10 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): AsyncState<T
   }, deps)
 
   useEffect(() => {
-    const onKey = () => void run()
-    window.addEventListener('leaselens:apikey', onKey)
-    window.addEventListener('leaselens:data', onKey)
+    const onData = () => void run()
+    window.addEventListener('leaselens:data', onData)
     return () => {
-      window.removeEventListener('leaselens:apikey', onKey)
-      window.removeEventListener('leaselens:data', onKey)
+      window.removeEventListener('leaselens:data', onData)
     }
   }, [run])
 

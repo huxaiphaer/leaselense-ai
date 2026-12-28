@@ -48,6 +48,6 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) and the ADRs in [adr/](adr/).
 
 ## Not done / next steps
 * OCR itself (scans are detected and flagged, not read): add Tesseract or a vision model.
-* Authentication is API-key based; production would use OIDC and Postgres row-level security.
+* Sign-in uses server-side sessions (ADR 0006); production would add OIDC and Postgres row-level security.
 * Service charge statements are classified and extracted, but the annual settlement check
   (Betriebskostenabrechnung plausibility) is basic.
