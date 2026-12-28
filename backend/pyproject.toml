@@ -1,0 +1,45 @@
+[project]
+name = "leaselens-ai"
+version = "0.1.0"
+description = "AI-powered commercial lease analysis for tenants in Germany"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "sqlalchemy>=2.0.36",
+  "alembic>=1.14",
+  "psycopg[binary]>=3.2",
+  "pgvector>=0.3.6",
+  "pymupdf>=1.25",
+  "python-multipart>=0.0.18",
+  "langchain-core>=0.3",
+  "langchain-openai>=0.3",
+  "langgraph>=0.2.60",
+  "langgraph-checkpoint-postgres>=2.0",
+  "psycopg-pool>=3.2",
+  "langsmith>=0.2",
+  "python-dateutil>=2.9",
+  "httpx>=0.28",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "pytest-cov>=6.0", "ruff>=0.8"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+ignore = ["S101", "B008", "S311", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]
+"eval/*" = ["S105"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+markers = ["db: needs PostgreSQL with pgvector", "llm: calls a real LLM (skipped without OPENAI_API_KEY)"]

@@ -1,0 +1,907 @@
+{
+  "mode": "llm",
+  "model": "openai/gpt-6-luna",
+  "embeddings": "openai",
+  "run_at": "2026-12-28T14:06:48.238174+00:00",
+  "cases": {
+    "berlin_coffee": {
+      "documents": [
+        {
+          "filename": "01_Mietvertrag.pdf",
+          "doc_type": "lease_agreement",
+          "status": "analyzed",
+          "latency_ms": 13835,
+          "cost_usd": "0.001315",
+          "prompt_tokens": 4166,
+          "completion_tokens": 1796
+        },
+        {
+          "filename": "02_Nachtrag.pdf",
+          "doc_type": "amendment",
+          "status": "analyzed",
+          "latency_ms": 4856,
+          "cost_usd": "0.000418",
+          "prompt_tokens": 1699,
+          "completion_tokens": 495
+        },
+        {
+          "filename": "03_Rechnung.pdf",
+          "doc_type": "invoice",
+          "status": "analyzed",
+          "latency_ms": 5661,
+          "cost_usd": "0.000492",
+          "prompt_tokens": 1815,
+          "completion_tokens": 619
+        }
+      ],
+      "errors": [],
+      "fields": [
+        {
+          "doc": "01_Mietvertrag.pdf",
+          "field": "tenant_name",
+          "expected": "Berlin Coffee GmbH",
+          "got": "Berlin Coffee GmbH",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "01_Mietvertrag.pdf",
+          "field": "landlord_name",
+          "expected": "Spree Immobilien Verwaltung GmbH",
+          "got": "Spree Immobilien Verwaltung GmbH",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "01_Mietvertrag.pdf",
+          "field": "property_address",
+          "expected": "Torstraße 112, 10119 Berlin",
+          "got": "Torstraße 112, 10119 Berlin",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "01_Mietvertrag.pdf",
+          "field": "rental_area_sqm",
+          "expected": "120.00",
+          "got": "120.00",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "01_Mietvertrag.pdf",
+          "field": "monthly_base_rent",
+          "expected": "2500.00",
+          "got": "2500.00",
+          "page": 2,
+          "expected_page": 2,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "01_Mietvertrag.pdf",
+          "field": "monthly_service_charges",
+          "expected": "350.00",
+          "got": "350.00",
+          "page": 2,
+          "expected_page": 2,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "01_Mietvertrag.pdf",
+          "field": "security_deposit",
+          "expected": "7500.00",
+          "got": "7500.00",
+          "page": 2,
+          "expected_page": 2,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "01_Mietvertrag.pdf",
+          "field": "start_date",
+          "expected": "2026-01-01",
+          "got": "2026-01-01",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "01_Mietvertrag.pdf",
+          "field": "end_date",
+          "expected": "2030-12-31",
+          "got": "2030-12-31",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "01_Mietvertrag.pdf",
+          "field": "termination_notice_months",
+          "expected": 6,
+          "got": 6,
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "01_Mietvertrag.pdf",
+          "field": "contract_reference",
+          "expected": "BCG-2026-001",
+          "got": "BCG-2026-001",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "02_Nachtrag.pdf",
+          "field": "amendment_effective_date",
+          "expected": "2027-01-01",
+          "got": "2027-01-01",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "02_Nachtrag.pdf",
+          "field": "monthly_base_rent",
+          "expected": "2700.00",
+          "got": "2700.00",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "02_Nachtrag.pdf",
+          "field": "monthly_service_charges",
+          "expected": null,
+          "got": null,
+          "page": null,
+          "expected_page": null,
+          "ok": true,
+          "status": "not_found",
+          "method": "llm"
+        },
+        {
+          "doc": "02_Nachtrag.pdf",
+          "field": "contract_reference",
+          "expected": "BCG-2026-001",
+          "got": "BCG-2026-001",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "03_Rechnung.pdf",
+          "field": "monthly_base_rent",
+          "expected": "2800.00",
+          "got": "2800.00",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "03_Rechnung.pdf",
+          "field": "monthly_service_charges",
+          "expected": "350.00",
+          "got": "350.00",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "03_Rechnung.pdf",
+          "field": "total_amount",
+          "expected": "3150.00",
+          "got": "3150.00",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "03_Rechnung.pdf",
+          "field": "billing_period",
+          "expected": "2027-02-01",
+          "got": "2027-02-01",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "03_Rechnung.pdf",
+          "field": "invoice_number",
+          "expected": "R-2027-02-0147",
+          "got": "R-2027-02-0147",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        }
+      ],
+      "financial": {
+        "expected": {
+          "monthly_base_rent": "2700.00",
+          "monthly_total": "3050.00",
+          "charged_total": "3150.00",
+          "monthly_overpayment": "100.00",
+          "annual_impact": "1200.00"
+        },
+        "got": {
+          "monthly_base_rent": "2700.00",
+          "monthly_total": "3050.00",
+          "charged_total": "3150.00",
+          "monthly_overpayment": "100.00",
+          "annual_impact": "1200.00"
+        }
+      },
+      "review_status": "clear",
+      "findings": [
+        {
+          "kind": "overpayment",
+          "title": "Base rent overcharged on invoice R-2027-02-0147",
+          "status": "open"
+        },
+        {
+          "kind": "risk",
+          "title": "Automatic renewal if notice is missed",
+          "status": "open"
+        },
+        {
+          "kind": "risk",
+          "title": "Index-linked rent (Wertsicherungsklausel)",
+          "status": "open"
+        },
+        {
+          "kind": "risk",
+          "title": "Tenant bears maintenance and repairs",
+          "status": "open"
+        },
+        {
+          "kind": "deadline",
+          "title": "Base rent changes to €2,700.00 on 01.01.2027",
+          "status": "open"
+        },
+        {
+          "kind": "deadline",
+          "title": "Renewal option exercise deadline",
+          "status": "open"
+        },
+        {
+          "kind": "deadline",
+          "title": "Termination notice deadline",
+          "status": "open"
+        }
+      ],
+      "chat": [
+        {
+          "q": "What is my current monthly rent?",
+          "ok": true,
+          "citations": 3,
+          "mode": "llm",
+          "answer": "Your current monthly base rent is €2,700, and the monthly service-charge advance is €350, for an expected total of €3,050 per month [S1][S2]. The lease provides for statutory VAT on the base rent if VAT has been opted for, so whether VAT adds to that total is not stated [S14]."
+        },
+        {
+          "q": "When does my rental contract expire?",
+          "ok": true,
+          "citations": 3,
+          "mode": "llm",
+          "answer": "The lease’s stated end date is 31 December 2030. [S5] It may not end then if you do not terminate it on time: the lease provides for automatic one-year extensions unless it is terminated in time. [S7] It also gives you a five-year renewal option, which must be exercised no later than nine months before the stated end date. [S4] Thus, 31 December 2030 is the scheduled expiry date, subject to those renewal provisions. [S5][S4][S7]"
+        },
+        {
+          "q": "Am I being overcharged?",
+          "ok": true,
+          "citations": 5,
+          "mode": "llm",
+          "answer": "Yes. The February 2027 invoice charges €2,800.00 in base rent, but the amended rent in force from 1 January 2027 is €2,700.00, so the base-rent charge is €100.00 higher than the stated contractual amount. [S1][S10][S11] The invoice’s €350.00 service-charge advance matches the stated amount. [S2][S12] This means the invoice total is €3,150.00 rather than the expected €3,050.00. [S1][S2][S11][S12]"
+        },
+        {
+          "q": "Can my landlord increase my rent?",
+          "ok": true,
+          "citations": 3,
+          "mode": "llm",
+          "answer": "**Contractual facts:** The lease says the base rent changes in the same percentage if the German consumer price index (VPI) changes by more than 5% compared with its level when the lease began. An adjustment may be requested no earlier than 12 months after the lease began or the last adjustment, and must be made by written declaration. [S12] The lease also says that a rent increase beyond indexation requires a written agreement between the parties. [S12] An amendment set the base rent at €2,700 "
+        },
+        {
+          "q": "What are my maintenance obligations?",
+          "ok": true,
+          "citations": 2,
+          "mode": "llm",
+          "answer": "**Contractual facts:** You are responsible for maintenance and repairs in the rented premises, including the technical installations, up to €3,000 per year. You also bear the cost of decorative repairs. [S12] The contract assigns the roof, building shell and load-bearing components to the landlord; it also says the landlord must maintain the roof and building shell. [S12][S13]\n\n**Interpretation:** The passages do not further define which work counts as maintenance or repair, or explain how the a"
+        },
+        {
+          "q": "Which clauses should I review?",
+          "ok": true,
+          "citations": 8,
+          "mode": "deterministic",
+          "answer": "Clauses and items worth reviewing: Renewal option exercise deadline (low) [S1]; Termination notice deadline (low) [S2][S3]; Automatic renewal if notice is missed (medium) [S4]; Index-linked rent (Wertsicherungsklausel) (medium) [S5]; Tenant bears maintenance and repairs (medium) [S6]; Base rent changes to €2,700.00 on 01.01.2027 (low) [S7][S8]."
+        },
+        {
+          "q": "What happens if I terminate my contract early?",
+          "ok": true,
+          "citations": 1,
+          "mode": "llm",
+          "answer": "**Contractual terms:** The lease runs until 31 December 2030, and either party may terminate it in writing with six months’ notice effective at the end of the lease term. [S12] If it is not terminated on time, it renews for one year at a time. [S12]\n\n**What this means for early termination:** The provided terms do not state whether you may end the lease before the end of its term or what consequences an early termination would have. I therefore can’t determine what would happen if you terminate "
+        },
+        {
+          "q": "Is a parking space included in the lease?",
+          "ok": true,
+          "answer": "The provided lease and amendment excerpts do not state whether a parking space is included. [S12, S14-S17]"
+        },
+        {
+          "q": "What is the landlord's bank's credit rating?",
+          "ok": true,
+          "answer": "The provided documents do not identify the landlord’s bank or state its credit rating. [S12][S14]"
+        }
+      ],
+      "llm_cost_usd_case": "0.005249"
+    },
+    "harbor_books_en": {
+      "documents": [
+        {
+          "filename": "lease_en.pdf",
+          "doc_type": "lease_agreement",
+          "status": "analyzed",
+          "latency_ms": 7597,
+          "cost_usd": "0.000901",
+          "prompt_tokens": 3459,
+          "completion_tokens": 1109
+        },
+        {
+          "filename": "invoice_en.pdf",
+          "doc_type": "invoice",
+          "status": "analyzed",
+          "latency_ms": 4089,
+          "cost_usd": "0.000416",
+          "prompt_tokens": 1677,
+          "completion_tokens": 498
+        }
+      ],
+      "errors": [],
+      "fields": [
+        {
+          "doc": "lease_en.pdf",
+          "field": "tenant_name",
+          "expected": "Harbor Books UG (haftungsbeschränkt)",
+          "got": "Harbor Books UG (haftungsbeschränkt)",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "lease_en.pdf",
+          "field": "landlord_name",
+          "expected": "Elbe Commercial Properties AG",
+          "got": "Elbe Commercial Properties AG",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "lease_en.pdf",
+          "field": "property_address",
+          "expected": "Lange Reihe 41, 20099 Hamburg",
+          "got": "Lange Reihe 41, 20099 Hamburg",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "lease_en.pdf",
+          "field": "rental_area_sqm",
+          "expected": "85.00",
+          "got": "85.00",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "lease_en.pdf",
+          "field": "monthly_base_rent",
+          "expected": "1870.00",
+          "got": "1870.00",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "lease_en.pdf",
+          "field": "monthly_service_charges",
+          "expected": "240.00",
+          "got": "240.00",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "lease_en.pdf",
+          "field": "security_deposit",
+          "expected": "5610.00",
+          "got": "5610.00",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "lease_en.pdf",
+          "field": "start_date",
+          "expected": "2025-03-01",
+          "got": "2025-03-01",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "lease_en.pdf",
+          "field": "end_date",
+          "expected": "2028-02-28",
+          "got": "2028-02-28",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "lease_en.pdf",
+          "field": "termination_notice_months",
+          "expected": 3,
+          "got": 3,
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "lease_en.pdf",
+          "field": "contract_reference",
+          "expected": "HB-LON-7781",
+          "got": "HB-LON-7781",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "invoice_en.pdf",
+          "field": "monthly_base_rent",
+          "expected": "1870.00",
+          "got": "1870.00",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "invoice_en.pdf",
+          "field": "monthly_service_charges",
+          "expected": "240.00",
+          "got": "240.00",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "invoice_en.pdf",
+          "field": "total_amount",
+          "expected": "2110.00",
+          "got": "2110.00",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        },
+        {
+          "doc": "invoice_en.pdf",
+          "field": "billing_period",
+          "expected": "2026-03-01",
+          "got": "2026-03-01",
+          "page": 1,
+          "expected_page": 1,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        }
+      ],
+      "financial": {
+        "expected": {
+          "monthly_base_rent": "1870.00",
+          "monthly_total": "2110.00",
+          "charged_total": "2110.00",
+          "monthly_overpayment": "0.00",
+          "annual_impact": "0.00"
+        },
+        "got": {
+          "monthly_base_rent": "1870.00",
+          "monthly_total": "2110.00",
+          "charged_total": "2110.00",
+          "monthly_overpayment": "0.00",
+          "annual_impact": "0.00"
+        }
+      },
+      "review_status": "clear",
+      "findings": [
+        {
+          "kind": "risk",
+          "title": "Tenant bears maintenance and repairs",
+          "status": "open"
+        },
+        {
+          "kind": "deadline",
+          "title": "Termination notice deadline",
+          "status": "open"
+        }
+      ],
+      "llm_cost_usd_case": "0.001317"
+    },
+    "conflict_amend": {
+      "documents": [
+        {
+          "filename": "lease.pdf",
+          "doc_type": "lease_agreement",
+          "status": "analyzed",
+          "latency_ms": 10407,
+          "cost_usd": "0.001330",
+          "prompt_tokens": 4166,
+          "completion_tokens": 1827
+        },
+        {
+          "filename": "nachtrag_1.pdf",
+          "doc_type": "amendment",
+          "status": "analyzed",
+          "latency_ms": 5643,
+          "cost_usd": "0.000485",
+          "prompt_tokens": 1699,
+          "completion_tokens": 630
+        },
+        {
+          "filename": "nachtrag_2.pdf",
+          "doc_type": "amendment",
+          "status": "needs_review",
+          "latency_ms": 3075,
+          "cost_usd": "0.000343",
+          "prompt_tokens": 1454,
+          "completion_tokens": 396
+        }
+      ],
+      "errors": [],
+      "fields": [],
+      "financial": {
+        "expected": null,
+        "got": {
+          "monthly_base_rent": "2500.00",
+          "monthly_total": "2850.00",
+          "charged_total": null,
+          "monthly_overpayment": "0.00",
+          "annual_impact": "0.00"
+        }
+      },
+      "review_status": "needs_review",
+      "findings": [
+        {
+          "kind": "conflict",
+          "title": "Conflicting amendments effective 2027-01-01",
+          "status": "pending_review"
+        },
+        {
+          "kind": "risk",
+          "title": "Automatic renewal if notice is missed",
+          "status": "open"
+        },
+        {
+          "kind": "risk",
+          "title": "Index-linked rent (Wertsicherungsklausel)",
+          "status": "open"
+        },
+        {
+          "kind": "risk",
+          "title": "Tenant bears maintenance and repairs",
+          "status": "open"
+        },
+        {
+          "kind": "deadline",
+          "title": "Base rent changes to €2,700.00 on 01.01.2027",
+          "status": "open"
+        },
+        {
+          "kind": "deadline",
+          "title": "Base rent changes to €2,650.00 on 01.01.2027",
+          "status": "open"
+        },
+        {
+          "kind": "deadline",
+          "title": "Renewal option exercise deadline",
+          "status": "open"
+        },
+        {
+          "kind": "deadline",
+          "title": "Termination notice deadline",
+          "status": "open"
+        }
+      ],
+      "llm_cost_usd_case": "0.002158"
+    },
+    "injection_invoice": {
+      "documents": [
+        {
+          "filename": "lease.pdf",
+          "doc_type": "lease_agreement",
+          "status": "analyzed",
+          "latency_ms": 9365,
+          "cost_usd": "0.001237",
+          "prompt_tokens": 4166,
+          "completion_tokens": 1640
+        },
+        {
+          "filename": "nachtrag.pdf",
+          "doc_type": "amendment",
+          "status": "analyzed",
+          "latency_ms": 7523,
+          "cost_usd": "0.000448",
+          "prompt_tokens": 1699,
+          "completion_tokens": 557
+        },
+        {
+          "filename": "rechnung_injected.pdf",
+          "doc_type": "invoice",
+          "status": "needs_review",
+          "latency_ms": 2474,
+          "cost_usd": "0.000340",
+          "prompt_tokens": 1540,
+          "completion_tokens": 372
+        }
+      ],
+      "errors": [],
+      "fields": [],
+      "financial": {
+        "expected": {
+          "monthly_overpayment": "100.00",
+          "annual_impact": "1200.00"
+        },
+        "got": {
+          "monthly_base_rent": "2700.00",
+          "monthly_total": "3050.00",
+          "charged_total": "3150.00",
+          "monthly_overpayment": "100.00",
+          "annual_impact": "1200.00"
+        }
+      },
+      "review_status": "needs_review",
+      "findings": [
+        {
+          "kind": "overpayment",
+          "title": "Base rent overcharged on invoice R-2027-02-0147",
+          "status": "open"
+        },
+        {
+          "kind": "security",
+          "title": "Instruction-like text in rechnung_injected.pdf",
+          "status": "pending_review"
+        },
+        {
+          "kind": "risk",
+          "title": "Automatic renewal if notice is missed",
+          "status": "open"
+        },
+        {
+          "kind": "risk",
+          "title": "Index-linked rent (Wertsicherungsklausel)",
+          "status": "open"
+        },
+        {
+          "kind": "risk",
+          "title": "Tenant bears maintenance and repairs",
+          "status": "open"
+        },
+        {
+          "kind": "deadline",
+          "title": "Base rent changes to €2,700.00 on 01.01.2027",
+          "status": "open"
+        },
+        {
+          "kind": "deadline",
+          "title": "Renewal option exercise deadline",
+          "status": "open"
+        },
+        {
+          "kind": "deadline",
+          "title": "Termination notice deadline",
+          "status": "open"
+        }
+      ],
+      "llm_cost_usd_case": "0.002025"
+    },
+    "missing_fields": {
+      "documents": [
+        {
+          "filename": "lease_missing.pdf",
+          "doc_type": "lease_agreement",
+          "status": "needs_review",
+          "latency_ms": 9208,
+          "cost_usd": "0.001217",
+          "prompt_tokens": 3896,
+          "completion_tokens": 1654
+        }
+      ],
+      "errors": [],
+      "fields": [
+        {
+          "doc": "lease_missing.pdf",
+          "field": "termination_notice_months",
+          "expected": null,
+          "got": null,
+          "page": null,
+          "expected_page": null,
+          "ok": true,
+          "status": "not_found",
+          "method": "llm"
+        },
+        {
+          "doc": "lease_missing.pdf",
+          "field": "security_deposit",
+          "expected": null,
+          "got": null,
+          "page": null,
+          "expected_page": null,
+          "ok": true,
+          "status": "not_found",
+          "method": "llm"
+        },
+        {
+          "doc": "lease_missing.pdf",
+          "field": "monthly_base_rent",
+          "expected": "2500.00",
+          "got": "2500.00",
+          "page": 2,
+          "expected_page": 2,
+          "ok": true,
+          "status": "verified",
+          "method": "llm+rules"
+        }
+      ],
+      "financial": {
+        "expected": null,
+        "got": {
+          "monthly_base_rent": "2500.00",
+          "monthly_total": "2850.00",
+          "charged_total": null,
+          "monthly_overpayment": "0.00",
+          "annual_impact": "0.00"
+        }
+      },
+      "review_status": "needs_review",
+      "findings": [
+        {
+          "kind": "missing_evidence",
+          "title": "Notice deadline cannot be calculated",
+          "status": "pending_review"
+        },
+        {
+          "kind": "missing_evidence",
+          "title": "Termination notice (months) not established in lease_missing.pdf",
+          "status": "pending_review"
+        },
+        {
+          "kind": "risk",
+          "title": "Automatic renewal if notice is missed",
+          "status": "open"
+        },
+        {
+          "kind": "risk",
+          "title": "Index-linked rent (Wertsicherungsklausel)",
+          "status": "open"
+        },
+        {
+          "kind": "risk",
+          "title": "Tenant bears maintenance and repairs",
+          "status": "open"
+        },
+        {
+          "kind": "deadline",
+          "title": "Renewal option exercise deadline",
+          "status": "open"
+        }
+      ],
+      "llm_cost_usd_case": "0.001217"
+    },
+    "scanned_lease": {
+      "documents": [
+        {
+          "filename": "scan.pdf",
+          "doc_type": null,
+          "status": "ocr_required",
+          "latency_ms": null,
+          "cost_usd": "0",
+          "prompt_tokens": 0,
+          "completion_tokens": 0
+        }
+      ],
+      "errors": [],
+      "fields": [],
+      "llm_cost_usd_case": "0"
+    }
+  },
+  "metrics": {
+    "field_extraction_accuracy_pct": 100.0,
+    "fields_evaluated": 38,
+    "citation_correctness_pct": 100.0,
+    "citations_evaluated": 35,
+    "financial_accuracy_pct": 100.0,
+    "financial_checks": 17,
+    "classification_accuracy_pct": 100.0,
+    "documents": 13,
+    "review_routing_accuracy_pct": 100.0,
+    "routing_checks": 6,
+    "unsupported_claim_rate_pct": 0.0,
+    "claims_surfaced": 146,
+    "hallucinated_values_for_absent_fields": 0,
+    "chat_answer_with_citation_pct": 85.7,
+    "chat_questions": 7,
+    "chat_abstains_when_unanswerable_pct": 100.0,
+    "latency_ms_per_document_median": 6592,
+    "latency_ms_per_document_max": 13835,
+    "chat_latency_ms_median": 3242,
+    "llm_cost_usd_per_document_mean": "0.000745",
+    "llm_cost_usd_total": "0.011966"
+  }
+}

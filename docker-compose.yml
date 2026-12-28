@@ -1,0 +1,35 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: leaselens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-leaselens}
+      POSTGRES_DB: leaselens
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leaselens"]
+      interval: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://leaselens:${POSTGRES_PASSWORD:-leaselens}@db:5432/leaselens
+    volumes: [storage:/app/storage]
+    depends_on:
+      db: {condition: service_healthy}
+    ports: ["8000:8000"]
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_HOST: backend
+    depends_on: [backend]
+    ports: ["8080:80"]
+
+volumes:
+  db-data:
+  storage:
