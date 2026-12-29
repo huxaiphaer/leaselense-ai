@@ -2,7 +2,7 @@
   "mode": "deterministic",
   "model": null,
   "embeddings": "hash",
-  "run_at": "2026-12-28T14:36:06.126958+00:00",
+  "run_at": "2026-12-29T14:19:50.281211+00:00",
   "cases": {
     "berlin_coffee": {
       "documents": [
@@ -10,7 +10,7 @@
           "filename": "01_Mietvertrag.pdf",
           "doc_type": "lease_agreement",
           "status": "analyzed",
-          "latency_ms": 312,
+          "latency_ms": 628,
           "cost_usd": "0",
           "prompt_tokens": 0,
           "completion_tokens": 0
@@ -19,7 +19,7 @@
           "filename": "02_Nachtrag.pdf",
           "doc_type": "amendment",
           "status": "analyzed",
-          "latency_ms": 135,
+          "latency_ms": 184,
           "cost_usd": "0",
           "prompt_tokens": 0,
           "completion_tokens": 0
@@ -28,7 +28,7 @@
           "filename": "03_Rechnung.pdf",
           "doc_type": "invoice",
           "status": "analyzed",
-          "latency_ms": 143,
+          "latency_ms": 145,
           "cost_usd": "0",
           "prompt_tokens": 0,
           "completion_tokens": 0
@@ -380,7 +380,7 @@
           "filename": "lease_en.pdf",
           "doc_type": "lease_agreement",
           "status": "analyzed",
-          "latency_ms": 205,
+          "latency_ms": 154,
           "cost_usd": "0",
           "prompt_tokens": 0,
           "completion_tokens": 0
@@ -389,7 +389,7 @@
           "filename": "invoice_en.pdf",
           "doc_type": "invoice",
           "status": "analyzed",
-          "latency_ms": 156,
+          "latency_ms": 123,
           "cost_usd": "0",
           "prompt_tokens": 0,
           "completion_tokens": 0
@@ -600,7 +600,7 @@
           "filename": "lease.pdf",
           "doc_type": "lease_agreement",
           "status": "analyzed",
-          "latency_ms": 225,
+          "latency_ms": 153,
           "cost_usd": "0",
           "prompt_tokens": 0,
           "completion_tokens": 0
@@ -609,7 +609,7 @@
           "filename": "nachtrag_1.pdf",
           "doc_type": "amendment",
           "status": "analyzed",
-          "latency_ms": 126,
+          "latency_ms": 143,
           "cost_usd": "0",
           "prompt_tokens": 0,
           "completion_tokens": 0
@@ -618,7 +618,7 @@
           "filename": "nachtrag_2.pdf",
           "doc_type": "amendment",
           "status": "needs_review",
-          "latency_ms": 138,
+          "latency_ms": 128,
           "cost_usd": "0",
           "prompt_tokens": 0,
           "completion_tokens": 0
@@ -660,12 +660,12 @@
         },
         {
           "kind": "deadline",
-          "title": "Base rent changes to €2,700.00 on 01.01.2027",
+          "title": "Base rent changes to €2,650.00 on 01.01.2027",
           "status": "open"
         },
         {
           "kind": "deadline",
-          "title": "Base rent changes to €2,650.00 on 01.01.2027",
+          "title": "Base rent changes to €2,700.00 on 01.01.2027",
           "status": "open"
         },
         {
@@ -687,7 +687,7 @@
           "filename": "lease.pdf",
           "doc_type": "lease_agreement",
           "status": "analyzed",
-          "latency_ms": 168,
+          "latency_ms": 215,
           "cost_usd": "0",
           "prompt_tokens": 0,
           "completion_tokens": 0
@@ -696,7 +696,7 @@
           "filename": "nachtrag.pdf",
           "doc_type": "amendment",
           "status": "analyzed",
-          "latency_ms": 158,
+          "latency_ms": 147,
           "cost_usd": "0",
           "prompt_tokens": 0,
           "completion_tokens": 0
@@ -705,7 +705,7 @@
           "filename": "rechnung_injected.pdf",
           "doc_type": "invoice",
           "status": "needs_review",
-          "latency_ms": 112,
+          "latency_ms": 119,
           "cost_usd": "0",
           "prompt_tokens": 0,
           "completion_tokens": 0
@@ -777,7 +777,7 @@
           "filename": "lease_missing.pdf",
           "doc_type": "lease_agreement",
           "status": "needs_review",
-          "latency_ms": 172,
+          "latency_ms": 153,
           "cost_usd": "0",
           "prompt_tokens": 0,
           "completion_tokens": 0
@@ -898,8 +898,8 @@
     "chat_answer_with_citation_pct": 100.0,
     "chat_questions": 7,
     "chat_abstains_when_unanswerable_pct": 100.0,
-    "latency_ms_per_document_median": 157,
-    "latency_ms_per_document_max": 312,
+    "latency_ms_per_document_median": 150,
+    "latency_ms_per_document_max": 628,
     "chat_latency_ms_median": 19,
     "llm_cost_usd_per_document_mean": "0.000000",
     "llm_cost_usd_total": "0"

@@ -21,22 +21,27 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    R[React UI] -->|HTTP| C[Controllers<br/>app/controllers]
-    C --> M[Models<br/>app/models + queries]
+    R[React UI] -->|HTTP| V[Views<br/>app/views: routers]
+    V --> C[Controllers<br/>app/controllers: queries + logic]
+    C --> M[Models<br/>app/models: tables]
     C --> S[Services, agents, tools]
     S --> M
-    C --> V[Views<br/>app/views]
+    C -->|schemas.py| V
     V -->|JSON| R
 ```
 
-* **Model** (`app/models/`): SQLAlchemy tables, and `queries.py` with the reads used by controllers.
-* **View** (`app/views/`): Pydantic response schemas and pure functions that fill them. React displays
-  them, so the browser UI is the visible half of the view.
-* **Controller** (`app/controllers/`): checks the session, loads the tenant's resource (or 404), calls
-  a query or service, returns a view.
-* Business logic lives below the controllers in `services/`, `agents/`, `tools/` and `assistant/`.
+* **Model** (`app/models/`): SQLAlchemy tables only. No queries.
+* **View** (`app/views/`): one FastAPI router per resource. A route reads the request, calls one
+  controller function and returns its result: no SQL, no loops or branches. `errors.py` turns
+  controller errors (`NotFound`, `InvalidInput`, ...) into status codes; `dependencies.py` loads the
+  tenant's row for a path id. React renders the responses for people.
+* **Controller** (`app/controllers/`): all the logic behind an endpoint: the tenant-scoped queries,
+  the calculations (portfolio totals, deadlines, risk order) and building the response from
+  `app/schemas.py`. It never imports FastAPI, so it is tested without HTTP (`tests/test_controllers.py`).
+* Long-running use cases stay below the controllers in `services/`, `agents/`, `tools/` and `assistant/`.
 
-`tests/test_architecture.py` fails the build when a layer imports one it must not know about.
+`tests/test_architecture.py` fails the build when a layer imports one it must not know about, a
+model runs a query, or a route grows logic.
 See [ADR 0007](adr/0007-mvc-structure.md).
 
 ## Product flow and LangGraph workflow

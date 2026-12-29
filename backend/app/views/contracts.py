@@ -1,66 +1,58 @@
-from app.assistant.chat import ChatResult
-from app.models import Contract, Finding
-from app.views.schemas import ChatResponse, ContractDetail, ContractSummary, FindingOut
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 
-_SEVERITY_ORDER = {"high": 0, "medium": 1, "low": 2}
+from app.controllers import contracts as controller
+from app.db import get_db
+from app.models import Contract, Finding, Tenant
+from app.schemas import (
+    ChatRequest,
+    ChatResponse,
+    ContractDetail,
+    ContractSummary,
+    FindingOut,
+    ReviewRequest,
+)
+from app.security import get_tenant
+from app.views.dependencies import own_contract, own_finding
 
-
-def contract_summary(c: Contract, documents: int, open_risks: int) -> ContractSummary:
-    financial = c.financial or {}
-    return ContractSummary(
-        id=c.id,
-        title=c.title or c.reference or "Contract",
-        reference=c.reference,
-        tenant_name=c.tenant_name,
-        landlord_name=c.landlord_name,
-        property_address=c.property_address,
-        review_status=c.review_status,
-        document_count=documents,
-        monthly_total=financial.get("current", {}).get("monthly_total"),
-        potential_monthly_overpayment=financial.get("potential_monthly_overpayment"),
-        open_risks=open_risks,
-        updated_at=c.updated_at,
-    )
+router = APIRouter(prefix="/api/v1", tags=["contracts"])
 
 
-def contract_detail(c: Contract, documents: int, open_risks: int) -> ContractDetail:
-    docs = sorted(c.documents, key=lambda d: d.created_at)
-    lease = next((d for d in reversed(docs) if d.doc_type == "lease_agreement" and d.extraction), None)
-    return ContractDetail(
-        **contract_summary(c, documents, open_risks).model_dump(),
-        terms=c.terms or {},
-        financial=c.financial or {},
-        report=c.report or {},
-        documents=docs,
-        fields=lease.extraction.get("fields", {}) if lease else {},
-    )
+@router.get("/contracts", response_model=list[ContractSummary], tags=["contracts"])
+def list_contracts(tenant: Tenant = Depends(get_tenant), db: Session = Depends(get_db)):
+    return controller.summaries(db, tenant.id)
 
 
-def risks_by_urgency(findings: list[Finding]) -> list[Finding]:
-    return sorted(findings, key=lambda f: (_SEVERITY_ORDER.get(f.severity, 3), f.due_date or "9999"))
+@router.get("/contracts/{contract_id}", response_model=ContractDetail)
+def get_contract(contract: Contract = Depends(own_contract), db: Session = Depends(get_db)):
+    return controller.detail(db, contract)
 
 
-def financial_analysis(c: Contract, findings: list[Finding]) -> dict:
-    return {
-        "contract_id": str(c.id),
-        "terms": c.terms or {},
-        **(c.financial or {}),
-        "findings": [FindingOut.model_validate(f).model_dump(mode="json") for f in findings],
-    }
+@router.get("/contracts/{contract_id}/risks", response_model=list[FindingOut])
+def get_risks(contract: Contract = Depends(own_contract), db: Session = Depends(get_db)):
+    return controller.risks(db, contract)
 
 
-def contract_report(c: Contract) -> dict:
-    return {"contract_id": str(c.id), "title": c.title, **(c.report or {})}
+@router.get("/contracts/{contract_id}/financial-analysis")
+def get_financial(contract: Contract = Depends(own_contract), db: Session = Depends(get_db)):
+    return controller.financial_analysis(db, contract)
 
 
-def chat_answer(r: ChatResult) -> ChatResponse:
-    return ChatResponse(
-        answer=r.answer,
-        citations=r.citations,
-        insufficient_evidence=r.insufficient_evidence,
-        basis=r.basis,
-        mode=r.mode,
-        disclaimer=r.disclaimer,
-        usage=r.usage,
-        retrieval=r.retrieval,
-    )
+@router.get("/contracts/{contract_id}/report")
+def get_report(contract: Contract = Depends(own_contract)):
+    return controller.report(contract)
+
+
+@router.post("/contracts/{contract_id}/chat", response_model=ChatResponse)
+def chat(body: ChatRequest, contract: Contract = Depends(own_contract), db: Session = Depends(get_db)):
+    return controller.chat(db, contract, body.question)
+
+
+@router.post("/findings/{finding_id}/review", response_model=FindingOut, tags=["findings"])
+def review_finding(
+    body: ReviewRequest, finding: Finding = Depends(own_finding), db: Session = Depends(get_db)
+):
+    """Human-in-the-loop decision. When no finding of the contract is pending any more, the
+    paused workflow run is resumed: it loops back to the Verification Agent and, with the
+    evidence now sufficient, generates the report (rejected findings are excluded)."""
+    return controller.review(db, finding, approved=body.decision == "approve", note=body.note)

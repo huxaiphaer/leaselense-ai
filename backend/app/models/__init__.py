@@ -1,7 +1,7 @@
-"""MODEL layer: database tables, plus the queries on them in `queries.py`.
+"""MODEL layer: the database tables (SQLAlchemy), nothing else.
 
-Every tenant-owned row carries tenant_id and every query filters on it. Nothing here knows about
-HTTP or JSON responses.
+Every tenant-owned row carries tenant_id; the queries that read them live in the controllers and
+always filter on it. Nothing here knows about HTTP, queries or JSON responses.
 """
 
 from app.models.account import AuthSession, Tenant, User

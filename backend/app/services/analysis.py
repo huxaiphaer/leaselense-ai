@@ -5,15 +5,26 @@ import uuid
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.agents.graph import analyze_contract, resume_after_review, run_document_analysis
 from app.db import SessionLocal
 from app.models import AnalysisRun, Document, Finding
-from app.models.queries import pending_review_count
 from app.services.llm import UsageLog
 
 log = logging.getLogger(__name__)
+
+
+def pending_review_count(db: Session, contract_id: uuid.UUID) -> int:
+    return (
+        db.scalar(
+            select(func.count())
+            .select_from(Finding)
+            .where(Finding.contract_id == contract_id, Finding.status == "pending_review")
+        )
+        or 0
+    )
 
 
 def mark_queued(db: Session, doc: Document) -> None:

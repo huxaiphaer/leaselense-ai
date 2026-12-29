@@ -1,108 +1,127 @@
+"""Documents: upload, list, detail, analysis and deletion."""
+
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
-from app.controllers.dependencies import own_contract, own_document
-from app.db import get_db
-from app.models import Document, Tenant, queries
-from app.security import get_tenant
+from app.controllers.contracts import get_contract
+from app.controllers.errors import Gone, InvalidInput, NotFound
+from app.models import AnalysisRun, Document
+from app.schemas import AnalyzeResponse, DocumentDetail, DocumentOut
 from app.services import analysis
 from app.services.ingest import UploadError, store_document
 from app.services.pdf import PdfError
 from app.tools.search import retrieve_document_evidence
-from app.views import documents as views
-from app.views.schemas import AnalyzeResponse, DocumentDetail, DocumentOut
 
-router = APIRouter(prefix="/api/v1/documents", tags=["documents"])
+Schedule = Callable[..., None]  # e.g. FastAPI's BackgroundTasks.add_task
 
 
-@router.post(
-    "/upload",
-    response_model=DocumentOut,
-    status_code=201,
-    summary="Upload a lease, amendment, invoice, statement or adjustment letter (PDF)",
-)
-async def upload(
-    background: BackgroundTasks,
-    file: UploadFile = File(...),
-    contract_id: uuid.UUID | None = Form(default=None),
-    analyze: bool = Form(default=False, description="Start analysis right after upload"),
-    tenant: Tenant = Depends(get_tenant),
-    db: Session = Depends(get_db),
-):
-    if contract_id:
-        own_contract(contract_id, tenant, db)
-    data = await file.read(get_settings().max_upload_mb * 1024 * 1024 + 1)
-    try:
-        doc = store_document(db, tenant.id, file.filename or "document.pdf", data, contract_id)
-    except (UploadError, PdfError) as exc:
-        raise HTTPException(422, str(exc)) from exc
-    if analyze and doc.status == "uploaded":
-        analysis.mark_queued(db, doc)
-        background.add_task(analysis.analyze_in_background, doc.id)
+def get_document(db: Session, tenant_id: uuid.UUID, doc_id: uuid.UUID) -> Document:
+    doc = db.scalar(select(Document).where(Document.id == doc_id, Document.tenant_id == tenant_id))
+    if doc is None:
+        raise NotFound("Document")
     return doc
 
 
-@router.get("", response_model=list[DocumentOut])
-def list_documents(
-    contract_id: uuid.UUID | None = None, tenant: Tenant = Depends(get_tenant), db: Session = Depends(get_db)
-):
-    return queries.list_documents(db, tenant.id, contract_id)
+def list_documents(db: Session, tenant_id: uuid.UUID, contract_id: uuid.UUID | None = None) -> list[Document]:
+    stmt = select(Document).where(Document.tenant_id == tenant_id).order_by(Document.created_at.desc())
+    if contract_id:
+        stmt = stmt.where(Document.contract_id == contract_id)
+    return list(db.scalars(stmt))
 
 
-@router.get("/{doc_id}", response_model=DocumentDetail)
-def get_document(doc: Document = Depends(own_document), db: Session = Depends(get_db)):
-    return views.document_detail(doc, queries.latest_run(db, doc))
-
-
-@router.get("/{doc_id}/file", response_class=FileResponse, summary="Original PDF")
-def get_file(doc: Document = Depends(own_document)):
-    path = Path(doc.storage_path)
-    if not path.is_file():
-        raise HTTPException(410, "The stored file is no longer available")
-    return FileResponse(
-        path, media_type="application/pdf", filename=doc.filename, content_disposition_type="inline"
+def latest_run(db: Session, doc: Document) -> AnalysisRun | None:
+    return db.scalar(
+        select(AnalysisRun)
+        .where(AnalysisRun.document_id == doc.id)
+        .order_by(AnalysisRun.started_at.desc())
+        .limit(1)
     )
 
 
-@router.get("/{doc_id}/pages/{page}", summary="Text of one page (evidence lookup)")
-def get_page(
-    doc_id: uuid.UUID, page: int, tenant: Tenant = Depends(get_tenant), db: Session = Depends(get_db)
-):
-    evidence = retrieve_document_evidence(db, tenant.id, doc_id, page)
+def document_detail(db: Session, doc: Document) -> DocumentDetail:
+    run = latest_run(db, doc)
+    extraction = doc.extraction or {}
+    return DocumentDetail(
+        **DocumentOut.model_validate(doc).model_dump(),
+        fields=extraction.get("fields", {}),
+        extraction_method=extraction.get("method"),
+        last_run=run
+        and {
+            "id": str(run.id),
+            "status": run.status,
+            "trace": run.trace,
+            "latency_ms": run.latency_ms,
+            "error": run.error,
+        },
+    )
+
+
+def check_upload_target(db: Session, tenant_id: uuid.UUID, contract_id: uuid.UUID | None) -> None:
+    if contract_id:
+        get_contract(db, tenant_id, contract_id)
+
+
+def upload(
+    db: Session,
+    tenant_id: uuid.UUID,
+    filename: str,
+    data: bytes,
+    contract_id: uuid.UUID | None,
+    *,
+    analyze: bool,
+    schedule: Schedule,
+) -> Document:
+    check_upload_target(db, tenant_id, contract_id)
+    try:
+        doc = store_document(db, tenant_id, filename, data, contract_id)
+    except (UploadError, PdfError) as exc:
+        raise InvalidInput(str(exc)) from exc
+    if analyze and doc.status == "uploaded":
+        analysis.mark_queued(db, doc)
+        schedule(analysis.analyze_in_background, doc.id)
+    return doc
+
+
+def analysis_status(
+    doc: Document, message: str | None = None, run: AnalysisRun | None = None
+) -> AnalyzeResponse:
+    return AnalyzeResponse(
+        document_id=doc.id,
+        status=doc.status,
+        run_id=run.id if run else None,
+        message=doc.progress_message or "" if message is None else message,
+    )
+
+
+def analyze(db: Session, doc: Document, *, sync: bool, schedule: Schedule) -> AnalyzeResponse:
+    if doc.status in ("processing", "queued"):
+        return analysis_status(doc, "Analysis already running")
+    if doc.status == "ocr_required" and not any(p.char_count >= 40 for p in doc.pages):
+        return analysis_status(doc)
+    if sync:
+        return analysis_status(doc, run=analysis.analyze_now(db, doc))
+    analysis.mark_queued(db, doc)
+    schedule(analysis.analyze_in_background, doc.id)
+    return analysis_status(doc, "Analysis started")
+
+
+def stored_file(doc: Document) -> Path:
+    path = Path(doc.storage_path)
+    if not path.is_file():
+        raise Gone("The stored file is no longer available")
+    return path
+
+
+def page_evidence(db: Session, tenant_id: uuid.UUID, doc_id: uuid.UUID, page: int):
+    evidence = retrieve_document_evidence(db, tenant_id, doc_id, page)
     if evidence is None:
-        raise HTTPException(404, "Page not found")
+        raise NotFound("Page")
     return evidence
 
 
-@router.post(
-    "/{doc_id}/analyze",
-    response_model=AnalyzeResponse,
-    status_code=202,
-    summary="Run the LangGraph analysis workflow on a document",
-)
-def analyze(
-    background: BackgroundTasks,
-    doc: Document = Depends(own_document),
-    sync: bool = Query(False, description="Wait for the result (used by tests and scripts)"),
-    db: Session = Depends(get_db),
-):
-    if doc.status in ("processing", "queued"):
-        return views.analysis_status(doc, "Analysis already running")
-    if doc.status == "ocr_required" and not any(p.char_count >= 40 for p in doc.pages):
-        return views.analysis_status(doc)
-    if sync:
-        run = analysis.analyze_now(db, doc)
-        return views.analysis_status(doc, run=run)
-    analysis.mark_queued(db, doc)
-    background.add_task(analysis.analyze_in_background, doc.id)
-    return views.analysis_status(doc, "Analysis started")
-
-
-@router.delete("/{doc_id}", status_code=204)
-def delete_document(doc: Document = Depends(own_document), db: Session = Depends(get_db)):
+def delete_document(db: Session, doc: Document) -> None:
     analysis.remove_document(db, doc)

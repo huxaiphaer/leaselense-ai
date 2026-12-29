@@ -7,10 +7,11 @@ from sqlalchemy import delete, select, text
 
 from app.auth import hash_password, normalize_email, verify_password
 from app.config import get_settings
-from app.controllers import auth, contracts, dashboard, demo, documents
 from app.db import SessionLocal
 from app.models import AuthSession, Tenant, User
 from app.security import RedactingFilter, hash_api_key
+from app.views import auth, contracts, dashboard, demo, documents
+from app.views.errors import register_error_handlers
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 for h in logging.getLogger().handlers:
@@ -75,6 +76,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+register_error_handlers(app)
 app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(contracts.router)
